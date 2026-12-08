@@ -1,0 +1,4378 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CubeTimer Offline - Đồng hồ Rubik WCA</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23182030'/%3E%3Crect%20x='8'%20y='8'%20width='14'%20height='14'%20rx='2'%20fill='%23FFD400'/%3E%3Crect%20x='25'%20y='8'%20width='14'%20height='14'%20rx='2'%20fill='%231E6FFF'/%3E%3Crect%20x='42'%20y='8'%20width='14'%20height='14'%20rx='2'%20fill='%23FF3B30'/%3E%3Crect%20x='8'%20y='25'%20width='14'%20height='14'%20rx='2'%20fill='%23FFD400'/%3E%3Crect%20x='25'%20y='25'%20width='14'%20height='14'%20rx='2'%20fill='%23F8FAFC'/%3E%3Crect%20x='42'%20y='25'%20width='14'%20height='14'%20rx='2'%20fill='%2322C55E'/%3E%3Crect%20x='8'%20y='42'%20width='14'%20height='14'%20rx='2'%20fill='%23FB923C'/%3E%3Crect%20x='25'%20y='42'%20width='14'%20height='14'%20rx='2'%20fill='%23FF3B30'/%3E%3Crect%20x='42'%20y='42'%20width='14'%20height='14'%20rx='2'%20fill='%23FFD400'/%3E%3C/svg%3E">
+    <style>
+        /* ======================================================================
+           1. DESIGN TOKENS & THEME VARIABLES (100% OFFLINE CSS, NO EXTERNAL LIBS)
+           ====================================================================== */
+        :root, [data-theme="dark"] {
+            --bg-main: #090d16;
+            --bg-panel: rgba(17, 24, 39, 0.92);
+            --bg-card: rgba(26, 34, 52, 0.96);
+            --bg-hover: rgba(38, 49, 71, 0.95);
+            --border-subtle: rgba(51, 65, 85, 0.7);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --overlay-bg: rgba(9, 13, 22, 0.72);
+            --accent-blue: #0ea5e9;
+            --accent-blue-hover: #0284c7;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        [data-theme="gray"] {
+            --bg-main: #272a30;
+            --bg-panel: rgba(48, 52, 60, 0.92);
+            --bg-card: rgba(62, 67, 77, 0.96);
+            --bg-hover: rgba(78, 84, 96, 0.95);
+            --border-subtle: rgba(100, 108, 122, 0.6);
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --overlay-bg: rgba(39, 42, 48, 0.74);
+            --accent-blue: #38bdf8;
+            --accent-blue-hover: #0ea5e9;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-amber: #fbbf24;
+            --shadow-elevated: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        [data-theme="light"] {
+            --bg-main: #f1f5f9;
+            --bg-panel: rgba(255, 255, 255, 0.93);
+            --bg-card: rgba(248, 250, 252, 0.98);
+            --bg-hover: rgba(226, 232, 240, 0.95);
+            --border-subtle: rgba(203, 213, 225, 0.95);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --overlay-bg: rgba(241, 245, 249, 0.78);
+            --accent-blue: #0284c7;
+            --accent-blue-hover: #0369a1;
+            --accent-green: #059669;
+            --accent-red: #dc2626;
+            --accent-amber: #d97706;
+            --shadow-elevated: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+
+        .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Background wallpaper & readability overlay */
+        #bg-image-layer {
+            position: fixed;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        body.has-custom-bg #bg-image-layer {
+            opacity: 1;
+        }
+
+        #bg-overlay-layer {
+            position: fixed;
+            inset: 0;
+            background-color: var(--overlay-bg);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease, background-color 0.22s ease;
+        }
+
+        body.has-custom-bg #bg-overlay-layer {
+            opacity: 1;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.58);
+        }
+
+        /* ======================================================================
+           2. CUSTOM CONTROLS (BUTTONS, DROPDOWNS, TOGGLES, MODALS)
+           ====================================================================== */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        .top-header {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 30;
+            flex-shrink: 0;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            padding: 5px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .brand-logo span {
+            border-radius: 2px;
+        }
+
+        .brand-title {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-title .accent {
+            color: var(--accent-blue);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .c-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-main);
+            border-radius: 11px;
+            padding: 7px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .c-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .c-btn:active {
+            transform: scale(0.97);
+        }
+
+        .c-btn-icon {
+            padding: 6px 8px;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            color: var(--text-muted);
+        }
+
+        .c-btn-icon:hover {
+            background: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        .c-btn-primary {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
+        }
+
+        .c-btn-primary:hover {
+            background: var(--accent-blue-hover);
+            border-color: var(--accent-blue-hover);
+        }
+
+        .c-btn-accent-soft {
+            background: rgba(14, 165, 233, 0.14);
+            border-color: rgba(14, 165, 233, 0.38);
+            color: var(--accent-blue);
+        }
+
+        .c-btn-accent-soft:hover {
+            background: rgba(14, 165, 233, 0.24);
+        }
+
+        .c-btn-danger-soft {
+            background: rgba(239, 68, 68, 0.14);
+            border-color: rgba(239, 68, 68, 0.36);
+            color: var(--accent-red);
+        }
+
+        .c-btn-danger-soft:hover {
+            background: rgba(239, 68, 68, 0.24);
+        }
+
+        .c-btn-success-soft {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.38);
+            color: var(--accent-green);
+        }
+
+        .c-btn-success-soft:hover {
+            background: rgba(16, 185, 129, 0.24);
+        }
+
+        .c-btn-amber-soft {
+            background: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.38);
+            color: var(--accent-amber);
+        }
+
+        .c-btn-amber-soft:hover {
+            background: rgba(245, 158, 11, 0.24);
+        }
+
+        /* Custom Dropdown */
+        .c-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .c-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 195px;
+            max-height: 310px;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 5px;
+            box-shadow: var(--shadow-elevated);
+            z-index: 60;
+        }
+
+        .c-dropdown-menu.open {
+            display: block;
+            animation: popIn 0.13s ease-out;
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateY(-4px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .c-dropdown-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+
+        .c-dropdown-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .c-dropdown-item.active {
+            background: rgba(14, 165, 233, 0.15);
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .c-dropdown-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        .session-cluster {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .session-cluster .c-btn {
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            padding: 5px 8px;
+            border-radius: 8px;
+        }
+
+        .session-cluster .c-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .divider-v {
+            width: 1px;
+            height: 18px;
+            background: var(--border-subtle);
+            margin: 0 2px;
+        }
+
+        /* Custom Toggle Switch */
+        .c-switch {
+            width: 44px;
+            height: 24px;
+            border-radius: 999px;
+            background: #64748b;
+            border: none;
+            padding: 2px;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease;
+        }
+
+        .c-switch.is-on {
+            background: var(--accent-green);
+        }
+
+        .c-switch-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 999px;
+            background: #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+            transform: translateX(0);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .c-switch.is-on .c-switch-thumb {
+            transform: translateX(20px);
+        }
+
+        /* ======================================================================
+           3. MAIN WORKSPACE (SIDEBAR STATS + HISTORY | TIMER + SCRAMBLE + 2D)
+           ====================================================================== */
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .sidebar {
+            width: 340px;
+            min-width: 240px;
+            max-width: 560px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        /* Draggable Sidebar Splitter */
+        .sidebar-resizer {
+            width: 6px;
+            height: 100%;
+            cursor: col-resize;
+            background: transparent;
+            position: relative;
+            flex-shrink: 0;
+            z-index: 20;
+            margin-left: -3px;
+            margin-right: -3px;
+            transition: background-color 0.15s ease;
+        }
+
+        .sidebar-resizer::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 2px;
+            height: 36px;
+            border-radius: 999px;
+            background: var(--border-subtle);
+            transition: background-color 0.15s ease, height 0.15s ease;
+        }
+
+        .sidebar-resizer:hover,
+        .sidebar-resizer.dragging {
+            background: rgba(14, 165, 233, 0.18);
+        }
+
+        .sidebar-resizer:hover::after,
+        .sidebar-resizer.dragging::after {
+            background: var(--accent-blue);
+            height: 56px;
+        }
+
+        /* Full Zen / Focus Mode while timer is RUNNING or INSPECTING */
+        body.zen-running .top-header,
+        body.zen-running .sidebar,
+        body.zen-running .sidebar-resizer,
+        body.zen-running .scramble-box,
+        body.zen-running .bottom-stage,
+        body.zen-running .quick-penalties {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        body.zen-running .top-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            transform: translateY(-100%);
+        }
+
+        body.zen-running .sidebar,
+        body.zen-running .sidebar-resizer {
+            display: none !important;
+        }
+
+        body.zen-running .main-stage {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            padding: 0;
+            justify-content: center;
+            z-index: 50;
+        }
+
+        body.zen-running .scramble-box,
+        body.zen-running .bottom-stage {
+            display: none !important;
+        }
+
+        body.zen-running .timer-zone {
+            width: 100%;
+            height: 100%;
+        }
+
+        body.zen-running .timer-readout {
+            font-size: clamp(68px, 15vw, 172px);
+        }
+
+        .top-header,
+        .sidebar,
+        .scramble-box,
+        .bottom-stage {
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .sidebar-header {
+            padding: 12px 14px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .stats-grid {
+            padding: 0 14px 12px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 9px 11px;
+        }
+
+        .stat-card.span-2 {
+            grid-column: span 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+        }
+
+        .stat-name {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .stat-val {
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .history-head {
+            padding: 8px 14px;
+            background: rgba(148, 163, 184, 0.07);
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+            display: grid;
+            grid-template-columns: 36px 1fr 62px 62px;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .history-row {
+            display: grid;
+            grid-template-columns: 36px 1fr 62px 62px;
+            gap: 6px;
+            align-items: center;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            border-bottom: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+
+        .history-row:hover {
+            background: var(--bg-hover);
+        }
+
+        .history-empty {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Main Timer Area */
+        .main-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            position: relative;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .scramble-box {
+            width: 100%;
+            max-width: 860px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 14px 18px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            transition: opacity 0.2s ease;
+            z-index: 5;
+        }
+
+        .scramble-text {
+            font-size: clamp(16px, 2.2vw, 24px);
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            line-height: 1.48;
+            word-break: break-word;
+            white-space: pre-line;
+        }
+
+        .scramble-actions {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .timer-zone {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            min-height: 0;
+        }
+
+        .timer-status {
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .timer-readout-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(10px, 1.6vw, 22px);
+            max-width: 100%;
+        }
+
+        .timer-readout {
+            font-size: clamp(54px, 11vw, 128px);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            color: var(--text-main);
+            transition: color 0.08s ease;
+        }
+
+        .inspection-clock {
+            display: none;
+            flex: none;
+            width: clamp(38px, 6vw, 76px);
+            height: clamp(38px, 6vw, 76px);
+            color: var(--accent-amber);
+            filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.5));
+            opacity: 0.85;
+        }
+
+        .inspection-clock.visible {
+            display: inline-flex;
+        }
+
+        .inspection-clock.is-counting {
+            animation: inspectionClockPulse 1.6s ease-in-out infinite;
+        }
+
+        .inspection-clock.is-danger {
+            color: var(--accent-red);
+            filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.55));
+            animation-duration: 0.7s;
+        }
+
+        .inspection-clock svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        @keyframes inspectionClockPulse {
+            0%, 100% { opacity: 0.75; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.09); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .inspection-clock {
+                animation: none;
+            }
+        }
+
+        .timer-readout.hidden-mode {
+            font-size: clamp(32px, 5vw, 56px);
+            color: var(--text-muted);
+            letter-spacing: 0;
+        }
+
+        .timer-readout.state-hold {
+            color: var(--accent-red);
+            text-shadow: 0 0 28px rgba(239, 68, 68, 0.35);
+        }
+
+        .timer-readout.state-ready {
+            color: var(--accent-green);
+            text-shadow: 0 0 32px rgba(16, 185, 129, 0.42);
+        }
+
+        .timer-readout.state-inspect {
+            color: var(--accent-amber);
+            text-shadow: 0 0 28px rgba(245, 158, 11, 0.35);
+        }
+
+        .quick-penalties {
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+        }
+
+        .quick-penalties.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .bottom-stage {
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            transition: opacity 0.2s ease;
+            z-index: 5;
+        }
+
+        .hint-pill {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-panel);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 8px 12px;
+        }
+
+        .kbd-chip {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        .visualizer-card {
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 8px 10px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        /* ======================================================================
+           4. CUSTOM MODALS & TOAST
+           ====================================================================== */
+        .c-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .c-modal-backdrop.open {
+            display: flex;
+        }
+
+        .c-modal-card {
+            width: 100%;
+            max-width: 520px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            box-shadow: var(--shadow-elevated);
+            overflow: hidden;
+            animation: popIn 0.15s ease-out;
+        }
+
+        .c-modal-card.narrow {
+            max-width: 390px;
+        }
+
+        .c-modal-header {
+            padding: 15px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .c-modal-title {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .c-modal-tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 18px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(148, 163, 184, 0.05);
+        }
+
+        .c-tab-btn {
+            padding: 9px 14px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .c-tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .c-tab-btn.active {
+            color: var(--accent-blue);
+            border-bottom-color: var(--accent-blue);
+        }
+
+        .c-modal-body {
+            padding: 18px;
+            max-height: 68vh;
+            overflow-y: auto;
+        }
+
+        .c-modal-footer {
+            padding: 12px 18px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            background: rgba(148, 163, 184, 0.04);
+        }
+
+        .setting-row {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 13px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 11px;
+        }
+
+        .setting-row.column {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .setting-title {
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .setting-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            line-height: 1.4;
+        }
+
+        .hold-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .hold-option.selected {
+            border-color: var(--accent-blue);
+            background: rgba(14, 165, 233, 0.16);
+            color: var(--accent-blue);
+        }
+
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .theme-choice {
+            border: 2px solid var(--border-subtle);
+            background: var(--bg-card);
+            border-radius: 13px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: transform 0.08s ease, border-color 0.15s ease;
+        }
+
+        .theme-choice:hover {
+            transform: translateY(-1px);
+        }
+
+        .theme-choice.selected {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.22);
+        }
+
+        .theme-preview-box {
+            width: 100%;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        .c-input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 10px 12px;
+            font-size: 13.5px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .c-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        /* ======================================================================
+           ALGORITHMS MODAL (F2L / OLL / PLL)
+           ====================================================================== */
+        .c-modal-card.algorithms-card {
+            max-width: 900px;
+        }
+
+        .algo-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 18px 10px;
+        }
+
+        .algo-toolbar .c-input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .algo-list {
+            padding: 4px 18px 18px;
+            max-height: 58vh;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+        }
+
+        .algo-empty {
+            grid-column: 1 / -1;
+            padding: 34px 14px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 14px;
+            background: rgba(148, 163, 184, 0.04);
+            line-height: 1.5;
+        }
+
+        .algo-empty .c-btn {
+            margin-top: 12px;
+        }
+
+        .algo-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .algo-card-preview {
+            min-height: 104px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .algo-card-name {
+            font-size: 13.5px;
+            font-weight: 800;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .algo-card-alg {
+            margin-top: 3px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: var(--accent-blue);
+            overflow-wrap: anywhere;
+        }
+
+        .algo-card-setup {
+            margin-top: 3px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+        }
+
+        .algo-card-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .algo-form-body {
+            max-height: 68vh;
+        }
+
+        .algo-form-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .algo-type-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(14, 165, 233, 0.35);
+            color: var(--accent-blue);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+
+        .algo-form-grid {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) minmax(280px, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .algo-editor-col,
+        .algo-fields-col {
+            min-width: 0;
+        }
+
+        .algo-editor-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .algo-clear-btn {
+            padding: 4px 9px;
+            font-size: 11px;
+        }
+
+        .algo-palette {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0 6px;
+        }
+
+        .algo-swatch {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.08s ease, outline-color 0.12s ease;
+        }
+
+        .algo-swatch:hover {
+            transform: translateY(-1px);
+        }
+
+        .algo-swatch.selected {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
+        .algo-swatch.eraser {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #475569;
+            color: #e2e8f0;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .algo-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 250px;
+        }
+
+        .algo-cube-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 250px;
+            perspective: 1000px;
+        }
+
+        .algo-cube {
+            --cube-size: 168px;
+            position: relative;
+            width: var(--cube-size);
+            height: var(--cube-size);
+            transform-style: preserve-3d;
+            transform: rotateX(-24deg) rotateY(-38deg);
+        }
+
+        .algo-cube-face {
+            position: absolute;
+            inset: 0;
+            padding: 5px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 9px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+        }
+
+        .algo-cube-face.face-u {
+            transform: rotateX(90deg) translateZ(calc(var(--cube-size) / 2));
+        }
+
+        .algo-cube-face.face-f {
+            transform: translateZ(calc(var(--cube-size) / 2));
+        }
+
+        .algo-cube-face.face-r {
+            transform: rotateY(90deg) translateZ(calc(var(--cube-size) / 2));
+        }
+
+        .algo-face-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 3px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .algo-sticker {
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border-radius: 5px;
+            border: 1px solid rgba(0, 0, 0, 0.4);
+            background: #475569;
+            cursor: pointer;
+            transition: box-shadow 0.1s ease;
+        }
+
+        button.algo-sticker:hover {
+            box-shadow: inset 0 0 0 2px var(--accent-blue);
+        }
+
+        .algo-sticker.readonly {
+            cursor: default;
+        }
+
+        .algo-sticker.readonly:hover {
+            box-shadow: none;
+        }
+
+        .algo-flat {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 3px;
+            width: 210px;
+            max-width: 100%;
+            aspect-ratio: 1;
+        }
+
+        .algo-flat-corner {
+            border-radius: 5px;
+            background: transparent;
+        }
+
+        /* Sticker viền (B/F/L/R): dài bằng cả cạnh ô, độ dày chỉ 1/3 ô, áp sát mặt U */
+        .algo-flat .algo-sticker.algo-flat-side-b,
+        .algo-flat .algo-sticker.algo-flat-side-f {
+            width: 100%;
+            height: 33.333%;
+            border-radius: 3px;
+        }
+
+        .algo-flat .algo-sticker.algo-flat-side-l,
+        .algo-flat .algo-sticker.algo-flat-side-r {
+            width: 33.333%;
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .algo-flat .algo-sticker.algo-flat-side-b {
+            justify-self: stretch;
+            align-self: end;
+        }
+
+        .algo-flat .algo-sticker.algo-flat-side-f {
+            justify-self: stretch;
+            align-self: start;
+        }
+
+        .algo-flat .algo-sticker.algo-flat-side-l {
+            justify-self: end;
+            align-self: stretch;
+        }
+
+        .algo-flat .algo-sticker.algo-flat-side-r {
+            justify-self: start;
+            align-self: stretch;
+        }
+
+        .algo-flat.compact {
+            width: 96px;
+            gap: 2px;
+        }
+
+        .algo-cube-stage.compact {
+            height: 98px;
+            perspective: 520px;
+        }
+
+        .algo-cube-stage.compact .algo-cube {
+            --cube-size: 68px;
+        }
+
+        .algo-cube-stage.compact .algo-cube-face {
+            padding: 3px;
+            border-radius: 6px;
+        }
+
+        .algo-cube-stage.compact .algo-face-grid {
+            gap: 2px;
+        }
+
+        .algo-cube-stage.compact .algo-sticker {
+            border-radius: 3px;
+        }
+
+        .algo-label {
+            display: block;
+            margin: 14px 0 6px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        .algo-fields-col .algo-label:first-child {
+            margin-top: 0;
+        }
+
+        .algo-required {
+            color: var(--accent-red);
+        }
+
+        .algo-editor-hint,
+        .algo-note {
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .algo-editor-hint {
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .algo-note {
+            margin-top: 16px;
+            padding: 10px 12px;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 10px;
+            background: rgba(148, 163, 184, 0.04);
+        }
+
+        .algo-form-footer #algo-delete-btn {
+            margin-right: auto;
+        }
+
+        @media (max-width: 760px) {
+            .algo-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .algo-list {
+                grid-template-columns: 1fr;
+                max-height: 52vh;
+            }
+
+            .algo-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .algo-cube-stage {
+                height: 215px;
+            }
+
+            .algo-cube {
+                --cube-size: 150px;
+            }
+
+            .algo-diagram {
+                min-height: 215px;
+            }
+        }
+
+        .toast-banner {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: var(--shadow-elevated);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            z-index: 200;
+        }
+
+        .toast-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Responsive Layout for Mobile / Tablet */
+        @media (max-width: 820px) {
+            html, body {
+                overflow: auto;
+            }
+            .workspace {
+                flex-direction: column;
+                height: auto;
+                min-height: calc(100vh - 58px);
+                overflow: visible;
+            }
+            .sidebar {
+                width: 100% !important;
+                min-width: 100%;
+                max-width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            .sidebar-resizer {
+                display: none;
+            }
+            .history-list {
+                max-height: 190px;
+            }
+            .main-stage {
+                min-height: 430px;
+                padding: 14px;
+            }
+            .hint-pill {
+                display: none;
+            }
+            .bottom-stage {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Custom Wallpaper & Readability Overlay -->
+    <div id="bg-image-layer"></div>
+    <div id="bg-overlay-layer"></div>
+
+    <div class="app-shell">
+        <!-- ================= TOP BAR ================= -->
+        <header class="top-header">
+            <div class="brand-box">
+                <div class="brand-logo" aria-hidden="true">
+                    <span style="background:#f43f5e;"></span>
+                    <span style="background:#38bdf8;"></span>
+                    <span style="background:#fef08a;"></span>
+                    <span style="background:#34d399;"></span>
+                </div>
+                <div class="brand-title">CubeTimer <span class="accent">Offline</span></div>
+            </div>
+
+            <div class="toolbar-actions">
+                <!-- Custom Dropdown: Puzzle Type -->
+                <div class="c-dropdown" id="puzzle-dropdown">
+                    <button type="button" class="c-btn" onclick="toggleDropdown('puzzle-menu', event)">
+                        <span id="puzzle-label">3x3x3</span>
+                        <span style="font-size:10px;opacity:0.75;">▼</span>
+                    </button>
+                    <div class="c-dropdown-menu" id="puzzle-menu"></div>
+                </div>
+
+                <!-- Custom Dropdown: CFOP Scramble Type (Visible only when 3x3x3 CFOP is selected) -->
+                <div class="c-dropdown" id="cfop-scramble-dropdown" style="display:none;">
+                    <button type="button" class="c-btn c-btn-accent-soft" onclick="toggleDropdown('cfop-scramble-menu', event)">
+                        <span id="cfop-scramble-label">Scramble: Cross</span>
+                        <span style="font-size:10px;opacity:0.75;">▼</span>
+                    </button>
+                    <div class="c-dropdown-menu" id="cfop-scramble-menu" style="min-width:255px;"></div>
+                </div>
+
+                <!-- Custom Dropdown + Actions: Session -->
+                <div class="session-cluster">
+                    <div class="c-dropdown" id="session-dropdown">
+                        <button type="button" class="c-btn" onclick="toggleDropdown('session-menu', event)">
+                            <span id="session-label" style="max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Phiên 3x3x3 (0)</span>
+                            <span style="font-size:10px;opacity:0.75;">▼</span>
+                        </button>
+                        <div class="c-dropdown-menu" id="session-menu" style="min-width:235px;"></div>
+                    </div>
+                    <div class="divider-v"></div>
+                    <button type="button" class="c-btn c-btn-icon" title="Thêm phiên mới" onclick="openSessionModal('create')">＋</button>
+                    <button type="button" class="c-btn c-btn-icon" title="Đổi tên phiên" onclick="openSessionModal('rename')">✎</button>
+                    <button type="button" class="c-btn c-btn-icon" style="color:var(--accent-red);" title="Xóa phiên hiện tại" onclick="deleteCurrentSession()">🗑</button>
+                </div>
+
+                <!-- Custom JSON Export / Import -->
+                <button type="button" class="c-btn" title="Xuất dữ liệu JSON" onclick="exportSessionsJson()">
+                    <span>↑</span>
+                    <span>Xuất JSON</span>
+                </button>
+                <button type="button" class="c-btn" title="Nhập dữ liệu JSON" onclick="document.getElementById('json-file-input').click()">
+                    <span>↓</span>
+                    <span>Nhập JSON</span>
+                </button>
+                <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" onchange="importSessionsJson(event)">
+
+                <!-- Custom Button: Công thức (F2L / OLL / PLL) -->
+                <button type="button" class="c-btn" title="Quản lý công thức F2L, OLL, PLL" onclick="openAlgorithmsModal('f2l')">
+                    <span>📘</span>
+                    <span>Công thức</span>
+                </button>
+
+                <!-- Custom Button: Cài đặt (2 tabs: Timer setting & Giao diện) -->
+                <button type="button" class="c-btn c-btn-accent-soft" onclick="openSettingsModal('timer')">
+                    <span>⚙</span>
+                    <span>Cài đặt</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ================= WORKSPACE ================= -->
+        <div class="workspace">
+            <!-- LEFT SIDEBAR: SESSION STATS & HISTORY -->
+            <aside id="sidebar" class="sidebar">
+                <div class="sidebar-header">
+                    <span class="sidebar-label">Thống kê phiên</span>
+                    <button type="button" class="c-btn c-btn-danger-soft" style="padding:4px 10px;font-size:11.5px;" onclick="confirmClearSession()">Xóa hết</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-name">Tốt nhất (Best)</div>
+                        <div id="stat-best" class="stat-val font-mono" style="color:var(--accent-green);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">Chậm nhất (Worst)</div>
+                        <div id="stat-worst" class="stat-val font-mono" style="color:var(--accent-red);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">ao5 hiện tại</div>
+                        <div id="stat-ao5" class="stat-val font-mono" style="color:var(--accent-blue);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">ao5 tốt nhất</div>
+                        <div id="stat-best-ao5" class="stat-val font-mono" style="color:var(--accent-green);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">ao12 hiện tại</div>
+                        <div id="stat-ao12" class="stat-val font-mono" style="color:var(--accent-blue);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">ao12 tốt nhất</div>
+                        <div id="stat-best-ao12" class="stat-val font-mono" style="color:var(--accent-green);">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">ao50 / ao100</div>
+                        <div id="stat-ao50-100" class="stat-val font-mono">- / -</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-name">Trung bình (Mean)</div>
+                        <div id="stat-mean" class="stat-val font-mono">-</div>
+                    </div>
+                    <div class="stat-card span-2">
+                        <span class="stat-name" style="margin:0;">Số lần giải hợp lệ</span>
+                        <span id="stat-count" class="stat-val font-mono">0 / 0</span>
+                    </div>
+                </div>
+
+                <div class="history-head">
+                    <span>#</span>
+                    <span>Thời gian</span>
+                    <span style="text-align:right;">ao5</span>
+                    <span style="text-align:right;">ao12</span>
+                </div>
+
+                <div id="history-list" class="history-list"></div>
+            </aside>
+
+            <!-- DRAGGABLE SIDEBAR RESIZER -->
+            <div id="sidebar-resizer" class="sidebar-resizer" title="Kéo để thay đổi độ rộng thanh thống kê"></div>
+
+            <!-- RIGHT STAGE: SCRAMBLE + TIMER + 2D CUBE -->
+            <main class="main-stage">
+                <div id="scramble-box" class="scramble-box" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+                    <div id="scramble-orientation-note" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:3px 10px;border-radius:999px;background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.3);font-size:11.5px;font-weight:700;color:var(--accent-blue);">
+                        <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#f8fafc;border:1px solid #64748b;"></span>
+                        <span>Trắng trên (U)</span>
+                        <span style="opacity:0.55;">•</span>
+                        <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#4ade80;border:1px solid #15803d;"></span>
+                        <span>Xanh lá trước mặt (F)</span>
+                    </div>
+                    <div id="scramble-text" class="scramble-text font-mono">Đang tạo scramble...</div>
+                    <div class="scramble-actions">
+                        <button type="button" class="c-btn" onclick="generateNewScramble()">
+                            <span>↻</span>
+                            <span>Đổi scramble</span>
+                        </button>
+                        <button type="button" class="c-btn" onclick="copyScramble()">
+                            <span>⧉</span>
+                            <span id="copy-label">Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="timer-zone" class="timer-zone">
+                    <div id="timer-status" class="timer-status">SẴN SÀNG — GIỮ SPACE</div>
+                    <div class="timer-readout-wrap">
+                        <span id="inspection-clock" class="inspection-clock" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="13" r="8.5"></circle>
+                                <path d="M12 8.5V13l3.2 2"></path>
+                                <path d="M9.5 2.2h5"></path>
+                                <path d="M12 2.2v2.3"></path>
+                            </svg>
+                        </span>
+                        <div id="timer-readout" class="timer-readout font-mono">0.000</div>
+                    </div>
+
+                    <div id="quick-penalties" class="quick-penalties"
+                         onmousedown="event.stopPropagation()"
+                         onmouseup="event.stopPropagation()"
+                         ontouchstart="event.stopPropagation()"
+                         ontouchend="event.stopPropagation()"
+                         onclick="event.stopPropagation()">
+                        <button type="button" class="c-btn c-btn-success-soft" onclick="applyPenaltyToLast('OK')">OK</button>
+                        <button type="button" class="c-btn c-btn-amber-soft" onclick="applyPenaltyToLast('+2')">+2</button>
+                        <button type="button" class="c-btn c-btn-danger-soft" onclick="applyPenaltyToLast('DNF')">DNF</button>
+                        <button type="button" class="c-btn" onclick="deleteLastSolve()">Xóa lượt</button>
+                    </div>
+                </div>
+
+                <div id="bottom-stage" class="bottom-stage" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+                    <div class="hint-pill">
+                        Phím tắt: <span class="kbd-chip font-mono">Space</span> Bấm giờ • <span class="kbd-chip font-mono">Alt + Z</span> Xóa lượt cuối
+                    </div>
+                    <div id="visualizer-card" class="visualizer-card">
+                        <canvas id="cube-canvas" width="210" height="156"></canvas>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         5. SETTINGS MODAL (2 TABS: 1. TIMER SETTING | 2. GIAO DIỆN)
+         ====================================================================== -->
+    <div id="settings-modal" class="c-modal-backdrop" onclick="closeSettingsModal()">
+        <div class="c-modal-card" onclick="event.stopPropagation()">
+            <div class="c-modal-header">
+                <div class="c-modal-title">
+                    <span>⚙</span>
+                    <span>Cài đặt</span>
+                </div>
+                <button type="button" class="c-btn c-btn-icon" style="font-size:18px;line-height:1;" onclick="closeSettingsModal()">✕</button>
+            </div>
+
+            <!-- 2 Main Tabs -->
+            <div class="c-modal-tabs">
+                <button type="button" id="tab-btn-timer" class="c-tab-btn active" onclick="switchSettingsTab('timer')">
+                    Timer setting
+                </button>
+                <button type="button" id="tab-btn-appearance" class="c-tab-btn" onclick="switchSettingsTab('appearance')">
+                    Giao diện
+                </button>
+            </div>
+
+            <div class="c-modal-body">
+                <!-- TAB 1: TIMER SETTING -->
+                <div id="pane-timer">
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-title">Quan sát 15s (WCA)</div>
+                            <div class="setting-desc">Đếm ngược từ 15s về 0s, có tiếng nhắc chính xác khi còn 8s và 3s</div>
+                        </div>
+                        <button type="button" id="switch-inspection" class="c-switch" onclick="toggleSetting('inspection')">
+                            <span class="c-switch-thumb"></span>
+                        </button>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-title">Ẩn số khi đang chạy giờ</div>
+                            <div class="setting-desc">Ẩn đồng hồ đang chạy để tập trung giải khối Rubik</div>
+                        </div>
+                        <button type="button" id="switch-hidetime" class="c-switch" onclick="toggleSetting('hideTime')">
+                            <span class="c-switch-thumb"></span>
+                        </button>
+                    </div>
+
+                    <div class="setting-row">
+                        <div style="flex:1;">
+                            <div class="setting-title">Âm thanh tín hiệu</div>
+                            <div class="setting-desc">Tiếng nhắc to, rõ ràng khi sẵn sàng, mốc 8s/3s và khi dừng giờ</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <button type="button" class="c-btn c-btn-accent-soft" style="padding:5px 10px;font-size:11.5px;" onclick="playTestSequence()">
+                                🔊 Nghe thử
+                            </button>
+                            <button type="button" id="switch-sound" class="c-switch" onclick="toggleSetting('sound')">
+                                <span class="c-switch-thumb"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row column">
+                        <div>
+                            <div class="setting-title">Thời gian giữ phím Space</div>
+                            <div class="setting-desc">Độ trễ giữ phím trước khi chuyển sang trạng thái sẵn sàng (màu xanh)</div>
+                        </div>
+                        <div class="hold-grid" id="hold-options">
+                            <button type="button" class="c-btn hold-option" data-hold="0" onclick="setHoldDuration(0)">0ms</button>
+                            <button type="button" class="c-btn hold-option" data-hold="300" onclick="setHoldDuration(300)">300ms</button>
+                            <button type="button" class="c-btn hold-option" data-hold="550" onclick="setHoldDuration(550)">550ms</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: GIAO DIỆN -->
+                <div id="pane-appearance" style="display:none;">
+                    <div class="setting-row column">
+                        <div>
+                            <div class="setting-title">Màu giao diện</div>
+                            <div class="setting-desc">Chọn tông nền Màu Trắng, Màu Xám hoặc Màu Đen</div>
+                        </div>
+                        <div class="theme-grid">
+                            <button type="button" id="theme-btn-light" class="theme-choice" onclick="setTheme('light')">
+                                <div class="theme-preview-box" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;">0.000</div>
+                                <span style="font-size:12.5px;font-weight:700;">Màu Trắng</span>
+                            </button>
+                            <button type="button" id="theme-btn-gray" class="theme-choice" onclick="setTheme('gray')">
+                                <div class="theme-preview-box" style="background:#272a30;color:#f8fafc;border:1px solid #64748b;">0.000</div>
+                                <span style="font-size:12.5px;font-weight:700;">Màu Xám</span>
+                            </button>
+                            <button type="button" id="theme-btn-dark" class="theme-choice" onclick="setTheme('dark')">
+                                <div class="theme-preview-box" style="background:#090d16;color:#f3f4f6;border:1px solid #334155;">0.000</div>
+                                <span style="font-size:12.5px;font-weight:700;">Màu Đen</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row column" style="margin-bottom:0;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div>
+                                <div class="setting-title">Tải ảnh nền</div>
+                                <div class="setting-desc">Chọn ảnh từ máy tính làm hình nền (tự động nén nếu lớn &amp; có lớp phủ mờ dễ đọc số)</div>
+                            </div>
+                            <span id="bg-active-tag" style="display:none;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(16,185,129,0.15);color:var(--accent-green);">Đang bật ảnh</span>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                            <button type="button" class="c-btn c-btn-primary" onclick="document.getElementById('bg-file-input').click()">
+                                <span>🖼</span>
+                                <span>Chọn ảnh từ máy</span>
+                            </button>
+                            <button type="button" id="btn-clear-bg" class="c-btn c-btn-danger-soft" style="display:none;" onclick="clearBackgroundImage()">
+                                <span>✕</span>
+                                <span>Xóa ảnh nền</span>
+                            </button>
+                            <input type="file" id="bg-file-input" accept="image/*" style="display:none;" onchange="handleBgUpload(event)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="c-modal-footer">
+                <button type="button" class="c-btn c-btn-primary" onclick="closeSettingsModal()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         6. CUSTOM MODALS: SOLVE DETAIL, SESSION INPUT, CONFIRMATION
+         ====================================================================== -->
+    <div id="solve-modal" class="c-modal-backdrop" onclick="closeSolveModal()">
+        <div class="c-modal-card narrow" onclick="event.stopPropagation()">
+            <div class="c-modal-header">
+                <div class="c-modal-title">Chi tiết lượt <span id="solve-modal-num" style="color:var(--accent-blue);"></span></div>
+                <button type="button" class="c-btn c-btn-icon" style="font-size:18px;line-height:1;" onclick="closeSolveModal()">✕</button>
+            </div>
+            <div class="c-modal-body">
+                <div class="setting-row column" style="text-align:center;">
+                    <div id="solve-modal-time" class="font-mono" style="font-size:28px;font-weight:800;">0.000</div>
+                    <div id="solve-modal-date" class="setting-desc"></div>
+                </div>
+                <div class="stat-name" style="font-weight:700;margin-bottom:6px;">Scramble:</div>
+                <div id="solve-modal-scramble" class="stat-card font-mono" style="font-size:12px;line-height:1.5;margin-bottom:14px;"></div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                    <button type="button" class="c-btn c-btn-success-soft" onclick="setModalSolvePenalty('OK')">OK</button>
+                    <button type="button" class="c-btn c-btn-amber-soft" onclick="setModalSolvePenalty('+2')">+2</button>
+                    <button type="button" class="c-btn c-btn-danger-soft" onclick="setModalSolvePenalty('DNF')">DNF</button>
+                    <button type="button" class="c-btn" onclick="deleteModalSolve()">Xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="session-modal" class="c-modal-backdrop" onclick="closeSessionModal()">
+        <div class="c-modal-card narrow" onclick="event.stopPropagation()">
+            <div class="c-modal-header">
+                <div id="session-modal-title" class="c-modal-title">Tạo phiên mới</div>
+                <button type="button" class="c-btn c-btn-icon" style="font-size:18px;line-height:1;" onclick="closeSessionModal()">✕</button>
+            </div>
+            <div class="c-modal-body">
+                <input type="text" id="session-name-input" class="c-input" placeholder="Nhập tên phiên (VD: Luyện F2L, Sub-15)...">
+            </div>
+            <div class="c-modal-footer">
+                <button type="button" class="c-btn" onclick="closeSessionModal()">Hủy</button>
+                <button type="button" class="c-btn c-btn-primary" onclick="saveSessionModal()">Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALGORITHMS MODAL: F2L / OLL / PLL -->
+    <div id="algorithms-modal" class="c-modal-backdrop" onclick="closeAlgorithmsModal()">
+        <div class="c-modal-card algorithms-card" onclick="event.stopPropagation()">
+            <div class="c-modal-header">
+                <div class="c-modal-title">
+                    <span>📘</span>
+                    <span id="algo-modal-title">Công thức</span>
+                </div>
+                <button type="button" class="c-btn c-btn-icon" style="font-size:18px;line-height:1;" onclick="closeAlgorithmsModal()">✕</button>
+            </div>
+
+            <!-- LIST VIEW -->
+            <div id="algo-list-view">
+                <div class="c-modal-tabs">
+                    <button type="button" id="algo-tab-f2l" class="c-tab-btn active" onclick="switchAlgorithmTab('f2l')">F2L</button>
+                    <button type="button" id="algo-tab-oll" class="c-tab-btn" onclick="switchAlgorithmTab('oll')">OLL</button>
+                    <button type="button" id="algo-tab-pll" class="c-tab-btn" onclick="switchAlgorithmTab('pll')">PLL</button>
+                </div>
+                <div class="algo-toolbar">
+                    <input type="text" id="algo-search-input" class="c-input" placeholder="Tìm công thức theo tên..." oninput="renderAlgorithmList()">
+                    <button type="button" class="c-btn c-btn-primary" onclick="openAlgorithmForm('create')">
+                        <span>＋</span>
+                        <span>Tạo công thức</span>
+                    </button>
+                </div>
+                <div id="algo-list" class="algo-list"></div>
+            </div>
+
+            <!-- CREATE / EDIT VIEW -->
+            <div id="algo-form-view" style="display:none;">
+                <div class="c-modal-body algo-form-body">
+                    <div class="algo-form-heading">
+                        <span id="algo-form-type" class="algo-type-badge">F2L</span>
+                        <span id="algo-form-mode">Tạo công thức mới</span>
+                    </div>
+                    <div class="algo-form-grid">
+                        <div class="algo-editor-col">
+                            <div class="algo-editor-head">
+                                <span>Khối màu</span>
+                                <button type="button" class="c-btn c-btn-danger-soft algo-clear-btn" onclick="clearAlgorithmColors()">Xóa hết màu</button>
+                            </div>
+                            <div id="algo-palette" class="algo-palette"></div>
+                            <div id="algo-diagram" class="algo-diagram"></div>
+                            <div id="algo-editor-hint" class="algo-editor-hint"></div>
+                        </div>
+                        <div class="algo-fields-col">
+                            <label class="algo-label" for="algo-name-input">Tên <span class="algo-required">*</span></label>
+                            <input type="text" id="algo-name-input" class="c-input" placeholder="VD: F2L cơ bản, OLL 21, PLL T-Perm...">
+
+                            <label class="algo-label" for="algo-setup-input">Setup alg</label>
+                            <input type="text" id="algo-setup-input" class="c-input font-mono" placeholder="Công thức tạo case (có thể để trống)">
+
+                            <label class="algo-label" for="algo-alg-input">Alg <span class="algo-required">*</span></label>
+                            <input type="text" id="algo-alg-input" class="c-input font-mono" placeholder="Công thức giải">
+
+                            <div class="algo-note">Chọn màu bên trái rồi bấm vào từng ô để tô. Ô chưa tô sẽ có màu xám.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="c-modal-footer algo-form-footer">
+                    <button type="button" id="algo-delete-btn" class="c-btn c-btn-danger-soft" style="display:none;" onclick="deleteAlgorithm(algorithmEditId)">Xóa</button>
+                    <button type="button" class="c-btn" onclick="closeAlgorithmForm()">Quay lại</button>
+                    <button type="button" class="c-btn c-btn-primary" onclick="saveAlgorithmDraft()">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="c-modal-backdrop" onclick="closeConfirmModal()">
+        <div class="c-modal-card narrow" onclick="event.stopPropagation()">
+            <div class="c-modal-header">
+                <div class="c-modal-title">Xác nhận</div>
+                <button type="button" class="c-btn c-btn-icon" style="font-size:18px;line-height:1;" onclick="closeConfirmModal()">✕</button>
+            </div>
+            <div class="c-modal-body">
+                <p id="confirm-text" style="font-size:13.5px;color:var(--text-muted);line-height:1.5;"></p>
+            </div>
+            <div class="c-modal-footer">
+                <button type="button" class="c-btn" onclick="closeConfirmModal()">Hủy</button>
+                <button type="button" id="confirm-ok-btn" class="c-btn c-btn-danger-soft" style="background:var(--accent-red);color:#fff;border-color:var(--accent-red);">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast-banner"></div>
+
+    <script>
+        /* ======================================================================
+           1. APPLICATION STATE & STORAGE
+           ====================================================================== */
+        const STORAGE_KEY = 'cubetimer_offline_complete_v2';
+
+        const PUZZLES = [
+            { id: '333', label: '3x3x3' },
+            { id: '333cfop', label: '3x3x3 CFOP' },
+            { id: '333oh', label: '3x3x3 OH' },
+            { id: '333bld', label: '3x3x3 BLD' },
+            { id: '222', label: '2x2x2' },
+            { id: '444', label: '4x4x4' },
+            { id: '555', label: '5x5x5' },
+            { id: '666', label: '6x6x6' },
+            { id: '777', label: '7x7x7' },
+            { id: 'clock', label: 'Clock' },
+            { id: 'mega', label: 'Megaminx' },
+            { id: 'pyra', label: 'Pyraminx' },
+            { id: 'skewb', label: 'Skewb' },
+            { id: 'sq1', label: 'Square-1' }
+        ];
+
+        const CFOP_SCRAMBLE_TYPES = [
+            { id: 'cross', shortLabel: 'Cross', label: 'Cross' },
+            { id: 'f2l', shortLabel: 'F2L', label: 'F2L (đã có Cross)' },
+            { id: 'oll', shortLabel: 'OLL', label: 'OLL (đã có Cross + F2L)' },
+            { id: 'pll', shortLabel: 'PLL', label: 'PLL (đã có Cross + F2L + OLL)' }
+        ];
+
+        const ALGORITHM_TYPES = [
+            { id: 'f2l', label: 'F2L' },
+            { id: 'oll', label: 'OLL' },
+            { id: 'pll', label: 'PLL' }
+        ];
+
+        const ALGORITHM_COLORS = [
+            { id: 'green', label: 'Xanh lá', hex: '#4ade80' },
+            { id: 'blue', label: 'Xanh dương', hex: '#60a5fa' },
+            { id: 'white', label: 'Trắng', hex: '#f8fafc' },
+            { id: 'yellow', label: 'Vàng', hex: '#fef08a' },
+            { id: 'red', label: 'Đỏ', hex: '#f87171' },
+            { id: 'orange', label: 'Cam', hex: '#fb923c' }
+        ];
+
+        const ALGORITHM_COLOR_HEX = ALGORITHM_COLORS.reduce((map, item) => {
+            map[item.id] = item.hex;
+            return map;
+        }, {});
+
+        const ALGORITHM_COLOR_IDS = new Set(ALGORITHM_COLORS.map(item => item.id));
+
+        let stateData = {
+            activeSessionId: 'session-default',
+            sessions: [
+                { id: 'session-default', name: 'Phiên 3x3x3', solves: [] }
+            ],
+            algorithms: [],
+            settings: {
+                inspection: false,
+                hideTime: false,
+                sound: true,
+                holdMs: 300,
+                theme: 'dark',
+                bgImage: null,
+                sidebarWidth: 340,
+                cfopScrambleType: 'cross',
+                currentPuzzle: '333'
+            }
+        };
+
+        // Timer runtime state
+        let mode = 'IDLE'; // 'IDLE' | 'PREP_INSPECT' | 'INSPECTING' | 'INSPECT_HOLD' | 'HOLDING' | 'READY' | 'RUNNING' | 'STOPPED'
+        let currentScramble = '';
+        let holdTimerId = null;
+        let rafId = null;
+        let inspectRafId = null;
+        let startPerf = 0;
+        let inspectStartPerf = 0;
+        let inspectPenalty = 'OK';
+        let alerted8s = false;
+        let alerted12s = false;
+        let alertedOver15 = false;
+
+        // Modal helpers
+        let activeModalSolveIndex = null;
+        let sessionModalAction = 'create';
+        let confirmCallback = null;
+        let toastTimeoutId = null;
+
+        // Algorithm ("Công thức") runtime state
+        let algorithmsModalTab = 'f2l';
+        let algorithmDraft = null;
+        let algorithmEditId = null;
+        let algorithmPaintColor = 'green';
+
+        function loadState() {
+            try {
+                let migrated = false;
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cubetimer_offline_complete_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+                        stateData.sessions = parsed.sessions;
+                        stateData.activeSessionId = parsed.activeSessionId || parsed.sessions[0].id;
+                    }
+                    if (parsed && parsed.settings) {
+                        stateData.settings = Object.assign({}, stateData.settings, parsed.settings);
+                    }
+                    if (parsed && Array.isArray(parsed.algorithms)) {
+                        stateData.algorithms = parsed.algorithms;
+                    }
+                    // Tương thích dữ liệu cũ: puzzle từng được lưu riêng cho mỗi phiên
+                    if (!parsed || !parsed.settings || !parsed.settings.currentPuzzle) {
+                        const currentSession = stateData.sessions.find(s => s.id === stateData.activeSessionId) || stateData.sessions[0];
+                        stateData.settings.currentPuzzle = (currentSession && currentSession.puzzle) || '333';
+                        migrated = true;
+                    }
+                    // Puzzle giờ là lựa chọn chung, không lưu riêng trong từng phiên nữa
+                    if (stateData.sessions.some(s => s && Object.prototype.hasOwnProperty.call(s, 'puzzle'))) {
+                        stateData.sessions.forEach(s => {
+                            if (s) delete s.puzzle;
+                        });
+                        migrated = true;
+                    }
+                    if (migrated) saveState();
+                }
+            } catch (err) {
+                console.warn('Không thể tải dữ liệu cũ:', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateData));
+                return true;
+            } catch (err) {
+                console.error('Lỗi lưu trữ localStorage:', err);
+                showToast('Bộ nhớ trình duyệt đã đầy, không thể lưu thêm!');
+                return false;
+            }
+        }
+
+        function getActiveSession() {
+            let found = stateData.sessions.find(s => s.id === stateData.activeSessionId);
+            if (!found) {
+                found = stateData.sessions[0];
+                stateData.activeSessionId = found.id;
+            }
+            return found;
+        }
+
+        function getCurrentPuzzleId() {
+            const puzzleId = stateData.settings.currentPuzzle;
+            if (puzzleId && PUZZLES.some(p => p.id === puzzleId)) return puzzleId;
+            return '333';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimeoutId);
+            toastTimeoutId = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2600);
+        }
+
+        /* ======================================================================
+           2. LOUD & ZERO-LATENCY WEB AUDIO SIGNAL ENGINE (PRE-WARMED)
+           ====================================================================== */
+        let audioCtx = null;
+        let audioWarmed = false;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) {
+                    audioCtx = new Ctx({ latencyHint: 'interactive' });
+                }
+            }
+            if (audioCtx) {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                if (!audioWarmed && audioCtx.state === 'running') {
+                    try {
+                        const silentBuf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+                        const src = audioCtx.createBufferSource();
+                        src.buffer = silentBuf;
+                        src.connect(audioCtx.destination);
+                        src.start(0);
+                        audioWarmed = true;
+                    } catch (e) {}
+                }
+            }
+            return audioCtx;
+        }
+
+        ['pointerdown', 'keydown', 'touchstart'].forEach(evtName => {
+            document.addEventListener(evtName, () => {
+                ensureAudioContext();
+            }, { passive: true });
+        });
+
+        function playSignal(kind) {
+            if (!stateData.settings.sound) return;
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            try {
+                const now = ctx.currentTime;
+
+                const compressor = ctx.createDynamicsCompressor();
+                compressor.threshold.setValueAtTime(-10, now);
+                compressor.knee.setValueAtTime(12, now);
+                compressor.ratio.setValueAtTime(6, now);
+                compressor.attack.setValueAtTime(0.001, now);
+                compressor.release.setValueAtTime(0.1, now);
+                compressor.connect(ctx.destination);
+
+                const masterGain = ctx.createGain();
+                masterGain.connect(compressor);
+
+                const triggerTone = (freq, startOffset, dur, waveType = 'triangle', peakGain = 0.45) => {
+                    const t0 = now + startOffset;
+                    const oscMain = ctx.createOscillator();
+                    const oscHarm = ctx.createOscillator();
+                    const noteGain = ctx.createGain();
+                    const harmGain = ctx.createGain();
+
+                    oscMain.type = waveType;
+                    oscMain.frequency.setValueAtTime(freq, t0);
+
+                    oscHarm.type = 'sine';
+                    oscHarm.frequency.setValueAtTime(freq * 2, t0);
+
+                    harmGain.gain.setValueAtTime(0.3, t0);
+                    harmGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+                    noteGain.gain.setValueAtTime(peakGain, t0);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+                    oscMain.connect(noteGain);
+                    oscHarm.connect(harmGain);
+                    harmGain.connect(noteGain);
+                    noteGain.connect(masterGain);
+
+                    oscMain.start(t0);
+                    oscHarm.start(t0);
+                    oscMain.stop(t0 + dur + 0.015);
+                    oscHarm.stop(t0 + dur + 0.015);
+                };
+
+                if (kind === 'ready') {
+                    triggerTone(880, 0, 0.08, 'triangle', 0.46);
+                    triggerTone(1174.66, 0.075, 0.11, 'triangle', 0.5);
+                } else if (kind === 'warn8') {
+                    triggerTone(783.99, 0, 0.14, 'square', 0.36);
+                } else if (kind === 'warn12') {
+                    triggerTone(1046.5, 0, 0.1, 'square', 0.44);
+                    triggerTone(1046.5, 0.13, 0.13, 'square', 0.48);
+                } else if (kind === 'over15') {
+                    triggerTone(587.33, 0, 0.16, 'sawtooth', 0.4);
+                } else if (kind === 'stop') {
+                    triggerTone(659.25, 0, 0.075, 'triangle', 0.45);
+                    triggerTone(523.25, 0.07, 0.13, 'triangle', 0.44);
+                } else if (kind === 'dnf') {
+                    triggerTone(293.66, 0, 0.16, 'sawtooth', 0.4);
+                    triggerTone(220.0, 0.18, 0.22, 'sawtooth', 0.4);
+                }
+            } catch (err) {
+                console.error('Lỗi phát âm thanh:', err);
+            }
+        }
+
+        function playTestSequence() {
+            const wasEnabled = stateData.settings.sound;
+            stateData.settings.sound = true;
+            playSignal('ready');
+            setTimeout(() => {
+                playSignal('warn12');
+                stateData.settings.sound = wasEnabled;
+            }, 260);
+        }
+
+        /* ======================================================================
+           3. WCA SCRAMBLE GENERATOR & 2D VISUALIZER (TOP WHITE CROSS U / BOTTOM D)
+           ====================================================================== */
+        function randInt(max) {
+            return Math.floor(Math.random() * max);
+        }
+
+        function genAxisSequence(faces, axes, suffixes, length) {
+            const moves = [];
+            let lastAxis = -1;
+            let secondLastAxis = -1;
+            let lastFace = '';
+
+            while (moves.length < length) {
+                const idx = randInt(faces.length);
+                const face = faces[idx];
+                const axis = axes[idx];
+
+                if (face === lastFace) continue;
+                if (axis === lastAxis && axis === secondLastAxis) continue;
+
+                const suffix = suffixes[randInt(suffixes.length)];
+                moves.push(face + suffix);
+
+                secondLastAxis = lastAxis;
+                lastAxis = axis;
+                lastFace = face;
+            }
+            return moves.join(' ');
+        }
+
+        function simplifyMoveSequence(tokens) {
+            const stack = [];
+            const turnVal = s => (s === '' ? 1 : s === '2' ? 2 : 3);
+            const suffixFromVal = v => (v === 1 ? '' : v === 2 ? '2' : "'");
+
+            for (const tok of tokens) {
+                if (!tok) continue;
+                const m = tok.match(/^([UDLRFBudlrfbM])(['2]?)$/);
+                if (!m) {
+                    stack.push(tok);
+                    continue;
+                }
+                const face = m[1];
+                const turns = turnVal(m[2]);
+
+                if (stack.length > 0) {
+                    const prevM = stack[stack.length - 1].match(/^([UDLRFBudlrfbM])(['2]?)$/);
+                    if (prevM && prevM[1] === face) {
+                        const combined = (turnVal(prevM[2]) + turns) % 4;
+                        stack.pop();
+                        if (combined !== 0) {
+                            stack.push(face + suffixFromVal(combined));
+                        }
+                        continue;
+                    }
+                }
+                stack.push(face + suffixFromVal(turns));
+            }
+            return stack;
+        }
+
+        function invertSequence(tokens) {
+            return tokens
+                .slice()
+                .reverse()
+                .map(tok => {
+                    if (tok.endsWith('2')) return tok;
+                    if (tok.endsWith("'")) return tok.slice(0, -1);
+                    return tok + "'";
+                });
+        }
+
+        // Generates a random state scramble that preserves the Top White Cross (U-layer edges)
+        function generateF2lScramble() {
+            const slotTriggers = [
+                ['R', 'D', "R'"],
+                ['R', "D'", "R'"],
+                ['R', 'D2', "R'"],
+                ["L'", "D'", 'L'],
+                ["L'", 'D', 'L'],
+                ["L'", 'D2', 'L'],
+                ["F'", "D'", 'F'],
+                ["F'", 'D', 'F'],
+                ["F'", 'D2', 'F'],
+                ['F', 'D', "F'"],
+                ['F', "D'", "F'"],
+                ['F', 'D2', "F'"],
+                ["B'", 'D', 'B'],
+                ["B'", "D'", 'B'],
+                ["B'", 'D2', 'B'],
+                ['B', "D'", "B'"],
+                ['B', 'D', "B'"],
+                ['B', 'D2', "B'"],
+                ['R', 'D', "R'", "D'", 'R', 'D', "R'"],
+                ["L'", "D'", 'L', 'D', "L'", "D'", 'L'],
+                ["F'", "D'", 'F', 'D', "F'", "D'", 'F'],
+                ['B', "D'", "B'", 'D', 'B', "D'", "B'"]
+            ];
+
+            const rawSeq = [];
+            for (let step = 0; step < 12; step++) {
+                if (randInt(5) !== 0) {
+                    rawSeq.push(['D', "D'", 'D2'][randInt(3)]);
+                }
+                const trig = slotTriggers[randInt(slotTriggers.length)];
+                rawSeq.push(...trig);
+            }
+            if (randInt(4) !== 0) {
+                rawSeq.push(['D', "D'", 'D2'][randInt(3)]);
+            }
+            return simplifyMoveSequence(rawSeq).join(' ');
+        }
+
+        // Generates a random OLL scramble on bottom D-layer (preserving Top White Cross + F2L)
+        function generateOllScramble() {
+            const dMods = ['', 'D', "D'", 'D2'];
+            const ollSetups = [
+                ['F', 'L', 'D', "L'", "D'", "F'"],
+                ['f', 'L', 'D', "L'", "D'", "f'"],
+                ['F', 'L', 'D', "L'", "D'", 'L', 'D', "L'", "D'", "F'"],
+                ['L', 'D', "L'", 'D', 'L', 'D2', "L'"],
+                ["R'", "D'", 'R', "D'", "R'", 'D2', 'R'],
+                ['L', 'D2', "L'", "D'", 'L', 'D', "L'", "D'", 'L', "D'", "L'"],
+                ['L', 'D2', 'L2', "D'", 'L2', "D'", 'L2', 'D2', 'L'],
+                ['l', "B'", 'L', 'F', "L'", 'B', 'L', "F'"],
+                ['F', 'L', 'D', "L'", "D'", 'L', 'D', "L'", "D'", "F'", 'f', 'L', 'D', "L'", "D'", "f'"],
+                ['L', 'D', "L'", "D'", "L'", 'F', 'L', "F'"],
+                ['F', 'L', 'D', "L'", 'D', 'L', "D'", "L'", "F'"],
+                ['L', 'D', "L'", 'D', "L'", 'F', 'L', "F'", 'D2', "L'", 'F', 'L', "F'"],
+                ['M2', 'D', 'M2', 'D2', 'M2', 'D', 'M2'],
+                ['M2', 'D', 'M', 'D2', "M'", 'D', 'M2'],
+                ['L', 'D', "L'", 'D', 'L', 'D2', "L'", 'D', "R'", "D'", 'R', "D'", "R'", 'D2', 'R']
+            ];
+
+            const rawSeq = [];
+            const numAlgs = 2 + randInt(2);
+            for (let i = 0; i < numAlgs; i++) {
+                const preD = dMods[randInt(dMods.length)];
+                if (preD) rawSeq.push(preD);
+                const alg = ollSetups[randInt(ollSetups.length)];
+                rawSeq.push(...(randInt(2) === 0 ? alg : invertSequence(alg)));
+            }
+            const postD = dMods[randInt(dMods.length)];
+            if (postD) rawSeq.push(postD);
+            return simplifyMoveSequence(rawSeq).join(' ');
+        }
+
+        // Generates a random PLL scramble on bottom D-layer (preserving Top White Cross + F2L + Bottom Yellow OLL)
+        function generatePllScramble() {
+            const dMods = ['', 'D', "D'", 'D2'];
+            const pllAlgs = [
+                // Ua & Ub Perm
+                ['L', "D'", 'L', 'D', 'L', 'D', 'L', "D'", "L'", "D'", 'L2'],
+                ['L2', 'D', 'L', 'D', "L'", "D'", "L'", "D'", "L'", 'D', "L'"],
+                // H & Z Perm
+                ['M2', 'D', 'M2', 'D2', 'M2', 'D', 'M2'],
+                ['M2', 'D', 'M2', 'D', "M'", 'D2', 'M2', 'D2', "M'", 'D2'],
+                // Aa & Ab Perm
+                ['l', "B'", 'L', 'F2', "L'", 'B', 'L', 'F2', 'L2'],
+                ['l', 'F', "L'", 'B2', 'L', "F'", "L'", 'B2', 'L2'],
+                // T, Jb, Ja Perm
+                ['L', 'D', "L'", "D'", "L'", 'F', 'L2', "D'", "L'", "D'", 'L', 'D', "L'", "F'"],
+                ['L', 'D', "L'", "F'", 'L', 'D', "L'", "D'", "L'", 'F', 'L2', "D'", "L'"],
+                ["L'", "D'", 'L', 'F', "L'", "D'", 'L', 'D', 'L', "F'", 'L2', 'D', 'L'],
+                // Y, F, V Perm
+                ['F', 'L', "D'", "L'", "D'", 'L', 'D', "L'", "F'", 'L', 'D', "L'", "D'", "L'", 'F', 'L', "F'"],
+                ["L'", "D'", "F'", 'L', 'D', "L'", "D'", "L'", 'F', 'L2', "D'", "L'", "D'", 'L', 'D', "L'", 'D', 'L'],
+                // Ra, Rb, Ga, Gb, Gc, Gd Perm
+                ['L', "D'", "L'", "D'", 'L', 'D', 'L', 'F', "L'", "D'", 'L', 'D', "L'", "F'", 'L2', "D'", 'L'],
+                ['L2', 'D', "B'", 'D', "B'", "D'", 'B', "D'", 'L2', "D'", "F'", 'D', 'F'],
+                ["F'", "D'", 'F', 'L2', 'D', "B'", 'D', 'B', "D'", 'B', "D'", 'L2'],
+                ['L2', "D'", 'F', "D'", 'F', 'D', "F'", 'D', 'L2', 'D', 'B', "D'", "B'"],
+                ['B', 'D', "B'", 'L2', "D'", 'F', "D'", "F'", 'D', "F'", 'D', 'L2']
+            ];
+
+            const rawSeq = [];
+            const preD = dMods[randInt(dMods.length)];
+            if (preD) rawSeq.push(preD);
+            const chosen = pllAlgs[randInt(pllAlgs.length)];
+            rawSeq.push(...(randInt(2) === 0 ? chosen : invertSequence(chosen)));
+            const postD = dMods[randInt(dMods.length)];
+            if (postD) rawSeq.push(postD);
+            return simplifyMoveSequence(rawSeq).join(' ');
+        }
+
+        function generateCfopScramble(cfopType) {
+            switch (cfopType) {
+                case 'f2l':
+                    return generateF2lScramble();
+                case 'oll':
+                    return generateOllScramble();
+                case 'pll':
+                    return generatePllScramble();
+                case 'cross':
+                default:
+                    return genAxisSequence(['U', 'D', 'L', 'R', 'F', 'B'], [0, 0, 1, 1, 2, 2], ['', "'", '2'], 20);
+            }
+        }
+
+        function generateBldOrientations() {
+            const firstMoves = ['', 'Rw', "Rw'", 'Rw2', 'Fw', "Fw'"];
+            const secondMoves = ['', 'Uw', "Uw'", 'Uw2'];
+            const m1 = firstMoves[randInt(firstMoves.length)];
+            const m2 = secondMoves[randInt(secondMoves.length)];
+            return [m1, m2].filter(Boolean).join(' ');
+        }
+
+        function generateClockScramble() {
+            const firstPhase = ['UR', 'DR', 'DL', 'UL', 'U', 'R', 'D', 'L', 'ALL'];
+            const secondPhase = ['U', 'R', 'D', 'L', 'ALL'];
+            const pinNames = ['UR', 'DR', 'DL', 'UL'];
+
+            const randClockTurn = () => {
+                const val = randInt(12) - 5; // -5..6
+                return val >= 0 ? `${val}+` : `${Math.abs(val)}-`;
+            };
+
+            const part1 = firstPhase.map(k => `${k}${randClockTurn()}`);
+            const part2 = secondPhase.map(k => `${k}${randClockTurn()}`);
+            const finalPins = pinNames.filter(() => randInt(2) === 1);
+
+            return [...part1, 'y2', ...part2, ...finalPins].join(' ');
+        }
+
+        function generateMegaminxScramble() {
+            const lines = [];
+            for (let r = 0; r < 7; r++) {
+                const row = [];
+                for (let c = 0; c < 10; c++) {
+                    const base = c % 2 === 0 ? 'R' : 'D';
+                    const dir = randInt(2) === 0 ? '++' : '--';
+                    row.push(base + dir);
+                }
+                row.push(randInt(2) === 0 ? 'U' : "U'");
+                lines.push(row.join(' '));
+            }
+            return lines.join('\n');
+        }
+
+        function generatePyraminxScramble() {
+            const body = genAxisSequence(['U', 'L', 'R', 'B'], [0, 1, 2, 3], ['', "'"], 11);
+            const tips = ['u', 'l', 'r', 'b']
+                .map(t => {
+                    const r = randInt(3);
+                    return r === 0 ? '' : r === 1 ? t : t + "'";
+                })
+                .filter(Boolean);
+            return tips.length ? `${body} ${tips.join(' ')}` : body;
+        }
+
+        function generateSq1Scramble() {
+            const moves = [];
+            let top = [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1];
+            let bot = [0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1];
+
+            const rotArr = (arr, k) => {
+                const s = ((k % 12) + 12) % 12;
+                return arr.slice(12 - s).concat(arr.slice(0, 12 - s));
+            };
+
+            while (moves.length < 13) {
+                const validPairs = [];
+                for (let u = -5; u <= 6; u++) {
+                    for (let d = -5; d <= 6; d++) {
+                        if (u === 0 && d === 0 && moves.length > 0) continue;
+                        const tTest = rotArr(top, u);
+                        const bTest = rotArr(bot, d);
+                        if (tTest[0] !== tTest[11] && tTest[6] !== tTest[5] && bTest[0] !== bTest[11] && bTest[6] !== bTest[5]) {
+                            validPairs.push([u, d]);
+                        }
+                    }
+                }
+                const pair = validPairs.length ? validPairs[randInt(validPairs.length)] : [0, 0];
+                top = rotArr(top, pair[0]);
+                bot = rotArr(bot, pair[1]);
+                for (let i = 0; i < 6; i++) {
+                    const tmp = top[6 + i];
+                    top[6 + i] = bot[i];
+                    bot[i] = tmp;
+                }
+                moves.push(`(${pair[0]},${pair[1]})`);
+            }
+            return moves.join(' / ');
+        }
+
+        function generateScrambleText(puzzle) {
+            switch (puzzle) {
+                case '333':
+                case '333oh':
+                    return genAxisSequence(['U', 'D', 'L', 'R', 'F', 'B'], [0, 0, 1, 1, 2, 2], ['', "'", '2'], 20);
+                case '333cfop':
+                    return generateCfopScramble(stateData.settings.cfopScrambleType || 'cross');
+                case '333bld': {
+                    const base = genAxisSequence(['U', 'D', 'L', 'R', 'F', 'B'], [0, 0, 1, 1, 2, 2], ['', "'", '2'], 20);
+                    const wideRot = generateBldOrientations();
+                    return wideRot ? `${base} ${wideRot}` : base;
+                }
+                case '222':
+                    return genAxisSequence(['U', 'R', 'F'], [0, 1, 2], ['', "'", '2'], 11);
+                case '444':
+                    return genAxisSequence(
+                        ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Rw', 'Fw'],
+                        [0, 0, 1, 1, 2, 2, 0, 1, 2],
+                        ['', "'", '2'],
+                        44
+                    );
+                case '555':
+                    return genAxisSequence(
+                        ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Dw', 'Lw', 'Rw', 'Fw', 'Bw'],
+                        [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2],
+                        ['', "'", '2'],
+                        60
+                    );
+                case '666':
+                    return genAxisSequence(
+                        ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Dw', 'Lw', 'Rw', 'Fw', 'Bw', '3Uw', '3Rw', '3Fw'],
+                        [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2, 0, 1, 2],
+                        ['', "'", '2'],
+                        80
+                    );
+                case '777':
+                    return genAxisSequence(
+                        ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Dw', 'Lw', 'Rw', 'Fw', 'Bw', '3Uw', '3Dw', '3Lw', '3Rw', '3Fw', '3Bw'],
+                        [0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2],
+                        ['', "'", '2'],
+                        100
+                    );
+                case 'clock':
+                    return generateClockScramble();
+                case 'mega':
+                    return generateMegaminxScramble();
+                case 'pyra':
+                    return generatePyraminxScramble();
+                case 'skewb':
+                    return genAxisSequence(['U', 'L', 'R', 'B'], [0, 1, 2, 3], ['', "'"], 11);
+                case 'sq1':
+                    return generateSq1Scramble();
+                default:
+                    return genAxisSequence(['U', 'D', 'L', 'R', 'F', 'B'], [0, 0, 1, 1, 2, 2], ['', "'", '2'], 20);
+            }
+        }
+
+        function generateNewScramble() {
+            const puzzleId = getCurrentPuzzleId();
+            currentScramble = generateScrambleText(puzzleId);
+            document.getElementById('scramble-text').textContent = currentScramble;
+
+            const orientNote = document.getElementById('scramble-orientation-note');
+            if (orientNote) {
+                const isNxN = ['222', '333', '333cfop', '333oh', '333bld', '444', '555', '666', '777'].includes(puzzleId);
+                orientNote.style.display = isNxN ? 'inline-flex' : 'none';
+            }
+
+            renderCubeVisualizer(puzzleId, currentScramble);
+        }
+
+        // Quy ước chuẩn WCA (Trắng ở trên U, Xanh lá ở trước mặt F, Vàng ở dưới D, R Đỏ, B Xanh dương, L Cam)
+        const STICKER_COLORS = {
+            U: '#f8fafc', // Trắng dịu (Mặt trên U - Cross Trắng)
+            R: '#f87171', // Đỏ dịu (Mặt phải R)
+            F: '#4ade80', // Xanh lá dịu (Mặt trước F)
+            D: '#fef08a', // Vàng pastel dịu mắt (Mặt đáy D - OLL/PLL)
+            L: '#fb923c', // Cam dịu (Mặt trái L)
+            B: '#60a5fa'  // Xanh dương dịu (Mặt sau B)
+        };
+
+        function makeSolvedState(size) {
+            const obj = {};
+            ['U', 'R', 'F', 'D', 'L', 'B'].forEach(face => {
+                obj[face] = Array.from({ length: size }, () => Array(size).fill(face));
+            });
+            return obj;
+        }
+
+        function rotateFaceCW(grid) {
+            const n = grid.length;
+            const copy = grid.map(r => r.slice());
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    grid[c][n - 1 - r] = copy[r][c];
+                }
+            }
+        }
+
+        function applySingleLayerMove(cube, n, face, layer) {
+            if (layer === 0) rotateFaceCW(cube[face]);
+            const k = layer;
+            const last = n - 1 - k;
+
+            if (face === 'U') {
+                const temp = cube.F[k].slice();
+                cube.F[k] = cube.R[k].slice();
+                cube.R[k] = cube.B[k].slice();
+                cube.B[k] = cube.L[k].slice();
+                cube.L[k] = temp;
+            } else if (face === 'D') {
+                const temp = cube.F[last].slice();
+                cube.F[last] = cube.L[last].slice();
+                cube.L[last] = cube.B[last].slice();
+                cube.B[last] = cube.R[last].slice();
+                cube.R[last] = temp;
+            } else if (face === 'R') {
+                const temp = [];
+                for (let i = 0; i < n; i++) temp.push(cube.U[i][last]);
+                for (let i = 0; i < n; i++) cube.U[i][last] = cube.F[i][last];
+                for (let i = 0; i < n; i++) cube.F[i][last] = cube.D[i][last];
+                for (let i = 0; i < n; i++) cube.D[i][last] = cube.B[n - 1 - i][k];
+                for (let i = 0; i < n; i++) cube.B[n - 1 - i][k] = temp[i];
+            } else if (face === 'L') {
+                const temp = [];
+                for (let i = 0; i < n; i++) temp.push(cube.U[i][k]);
+                for (let i = 0; i < n; i++) cube.U[i][k] = cube.B[n - 1 - i][last];
+                for (let i = 0; i < n; i++) cube.B[n - 1 - i][last] = cube.D[i][k];
+                for (let i = 0; i < n; i++) cube.D[i][k] = cube.F[i][k];
+                for (let i = 0; i < n; i++) cube.F[i][k] = temp[i];
+            } else if (face === 'F') {
+                const temp = cube.U[last].slice();
+                for (let i = 0; i < n; i++) cube.U[last][i] = cube.L[n - 1 - i][last];
+                for (let i = 0; i < n; i++) cube.L[i][last] = cube.D[k][i];
+                for (let i = 0; i < n; i++) cube.D[k][i] = cube.R[n - 1 - i][k];
+                for (let i = 0; i < n; i++) cube.R[i][k] = temp[i];
+            } else if (face === 'B') {
+                const temp = cube.U[k].slice();
+                for (let i = 0; i < n; i++) cube.U[k][i] = cube.R[i][last];
+                for (let i = 0; i < n; i++) cube.R[i][last] = cube.D[last][n - 1 - i];
+                for (let i = 0; i < n; i++) cube.D[last][i] = cube.L[i][k];
+                for (let i = 0; i < n; i++) cube.L[i][k] = temp[n - 1 - i];
+            }
+        }
+
+        function simulateCube(size, scrambleStr) {
+            const cube = makeSolvedState(size);
+            const tokens = scrambleStr.trim().split(/\s+/).filter(Boolean);
+
+            tokens.forEach(tok => {
+                // Support M / M' / M2 slice moves for OLL/PLL scrambles on 3x3
+                if (size === 3 && /^M(['2]?)$/.test(tok)) {
+                    const suffix = tok.slice(1);
+                    const turns = suffix === '2' ? 2 : suffix === "'" ? 3 : 1;
+                    for (let t = 0; t < turns; t++) {
+                        applySingleLayerMove(cube, 3, 'L', 1);
+                    }
+                    return;
+                }
+
+                // Support lowercase wide moves (r, l, f, b, u, d) on 3x3
+                if (size === 3 && /^[udlrfb](['2]?)$/.test(tok)) {
+                    const face = tok[0].toUpperCase();
+                    const suffix = tok.slice(1);
+                    const turns = suffix === '2' ? 2 : suffix === "'" ? 3 : 1;
+                    for (let t = 0; t < turns; t++) {
+                        applySingleLayerMove(cube, 3, face, 0);
+                        applySingleLayerMove(cube, 3, face, 1);
+                    }
+                    return;
+                }
+
+                const m = tok.match(/^([3]?)([UDLRFB])(w?)(['2]?)$/);
+                if (!m) return;
+                const depthPrefix = m[1];
+                const face = m[2];
+                const wide = m[3] === 'w';
+                const suffix = m[4];
+
+                let depth = 1;
+                if (wide) depth = depthPrefix === '3' ? 3 : 2;
+                depth = Math.min(depth, size);
+
+                const turns = suffix === '2' ? 2 : suffix === "'" ? 3 : 1;
+                for (let t = 0; t < turns; t++) {
+                    for (let layer = 0; layer < depth; layer++) {
+                        applySingleLayerMove(cube, size, face, layer);
+                    }
+                }
+            });
+
+            return cube;
+        }
+
+        function simulateClockState(scrambleStr) {
+            const front = Array(9).fill(0);
+            const back = Array(9).fill(0);
+            let pins = [false, false, false, false];
+            let onBack = false;
+
+            const PIN_CLOCKS = {
+                UL: { f: [0, 1, 3, 4], bCorner: 2 },
+                UR: { f: [1, 2, 4, 5], bCorner: 0 },
+                DL: { f: [3, 4, 6, 7], bCorner: 8 },
+                DR: { f: [4, 5, 7, 8], bCorner: 6 }
+            };
+
+            const MOVE_PINS = {
+                UR: ['UR'],
+                DR: ['DR'],
+                DL: ['DL'],
+                UL: ['UL'],
+                U: ['UL', 'UR'],
+                R: ['UR', 'DR'],
+                D: ['DL', 'DR'],
+                L: ['UL', 'DL'],
+                ALL: ['UL', 'UR', 'DL', 'DR']
+            };
+
+            const mod12 = v => ((v % 12) + 12) % 12;
+            const tokens = scrambleStr.trim().split(/\s+/).filter(Boolean);
+
+            tokens.forEach(tok => {
+                if (tok === 'y2') {
+                    onBack = !onBack;
+                    return;
+                }
+                const m = tok.match(/^(UR|DR|DL|UL|U|R|D|L|ALL)(\d+)([+-])$/);
+                if (m) {
+                    const moveName = m[1];
+                    const amount = parseInt(m[2], 10) * (m[3] === '+' ? 1 : -1);
+                    const activePins = MOVE_PINS[moveName] || [];
+                    const fSet = new Set();
+                    const bCorners = new Set();
+
+                    activePins.forEach(p => {
+                        PIN_CLOCKS[p].f.forEach(idx => fSet.add(idx));
+                        bCorners.add(PIN_CLOCKS[p].bCorner);
+                    });
+
+                    const activeFace = onBack ? back : front;
+                    const oppositeFace = onBack ? front : back;
+
+                    fSet.forEach(idx => {
+                        activeFace[idx] = mod12(activeFace[idx] + amount);
+                    });
+                    bCorners.forEach(idx => {
+                        oppositeFace[idx] = mod12(oppositeFace[idx] - amount);
+                    });
+                    return;
+                }
+
+                if (tok === 'UL') pins[0] = true;
+                else if (tok === 'UR') pins[1] = true;
+                else if (tok === 'DL') pins[2] = true;
+                else if (tok === 'DR') pins[3] = true;
+            });
+
+            return { front, back, pins };
+        }
+
+        function renderClockVisualizer(scrambleStr) {
+            const card = document.getElementById('visualizer-card');
+            const canvas = document.getElementById('cube-canvas');
+            card.style.display = 'block';
+            canvas.width = 236;
+            canvas.height = 128;
+
+            const { front, back, pins } = simulateClockState(scrambleStr);
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const drawFace = (clocks, cx, cy, isFront) => {
+                const bodyR = 52;
+                ctx.beginPath();
+                ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
+                ctx.fillStyle = isFront ? '#1e293b' : '#334155';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = isFront ? '#38bdf8' : '#94a3b8';
+                ctx.stroke();
+
+                const step = 30;
+                const dialR = 11.5;
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 3; c++) {
+                        const idx = r * 3 + c;
+                        const dx = cx + (c - 1) * step;
+                        const dy = cy + (r - 1) * step;
+
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, dialR, 0, Math.PI * 2);
+                        ctx.fillStyle = isFront ? '#f8fafc' : '#e2e8f0';
+                        ctx.fill();
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = '#64748b';
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(dx, dy - dialR + 2.2, 1.1, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fill();
+
+                        const hour = clocks[idx];
+                        const angle = (hour * Math.PI) / 6 - Math.PI / 2;
+                        ctx.beginPath();
+                        ctx.moveTo(dx, dy);
+                        ctx.lineTo(dx + Math.cos(angle) * (dialR - 2.5), dy + Math.sin(angle) * (dialR - 2.5));
+                        ctx.lineWidth = 2;
+                        ctx.lineCap = 'round';
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.stroke();
+                    }
+                }
+
+                const pinOffsets = [
+                    [-step / 2, -step / 2, pins[0]],
+                    [step / 2, -step / 2, pins[1]],
+                    [-step / 2, step / 2, pins[2]],
+                    [step / 2, step / 2, pins[3]]
+                ];
+
+                pinOffsets.forEach(([ox, oy, frontUp]) => {
+                    const isUp = isFront ? frontUp : !frontUp;
+                    ctx.beginPath();
+                    ctx.arc(cx + ox, cy + oy, 3.6, 0, Math.PI * 2);
+                    ctx.fillStyle = isUp ? '#fef08a' : '#0f172a';
+                    ctx.fill();
+                    ctx.lineWidth = 1.2;
+                    ctx.strokeStyle = isUp ? '#ca8a04' : '#94a3b8';
+                    ctx.stroke();
+                });
+
+                ctx.font = '700 10px ui-sans-serif, system-ui, sans-serif';
+                ctx.fillStyle = '#94a3b8';
+                ctx.textAlign = 'center';
+                ctx.fillText(isFront ? 'TRƯỚC' : 'SAU', cx, cy + bodyR + 12);
+            };
+
+            drawFace(front, 60, 58, true);
+            drawFace(back, 176, 58, false);
+        }
+
+        function renderCubeVisualizer(puzzle, scrambleStr) {
+            if (puzzle === 'clock') {
+                renderClockVisualizer(scrambleStr);
+                return;
+            }
+
+            const card = document.getElementById('visualizer-card');
+            const canvas = document.getElementById('cube-canvas');
+            const sizeMap = { '222': 2, '333': 3, '333cfop': 3, '333oh': 3, '333bld': 3, '444': 4, '555': 5, '666': 6, '777': 7 };
+            const n = sizeMap[puzzle];
+
+            if (!n) {
+                card.style.display = 'none';
+                return;
+            }
+
+            card.style.display = 'block';
+            canvas.width = 210;
+            canvas.height = 156;
+
+            const cube = simulateCube(n, scrambleStr);
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const faceSize = 44;
+            const gap = 4;
+            const cell = faceSize / n;
+
+            const positions = {
+                U: [1, 0],
+                L: [0, 1],
+                F: [1, 1],
+                R: [2, 1],
+                B: [3, 1],
+                D: [1, 2]
+            };
+
+            Object.entries(positions).forEach(([face, [gx, gy]]) => {
+                const startX = 11 + gx * (faceSize + gap);
+                const startY = 8 + gy * (faceSize + gap);
+
+                for (let r = 0; r < n; r++) {
+                    for (let c = 0; c < n; c++) {
+                        const sticker = cube[face][r][c];
+                        ctx.fillStyle = STICKER_COLORS[sticker] || '#94a3b8';
+                        ctx.fillRect(
+                            startX + c * cell + 0.5,
+                            startY + r * cell + 0.5,
+                            Math.max(1, cell - 1),
+                            Math.max(1, cell - 1)
+                        );
+                    }
+                }
+            });
+        }
+
+        function copyScramble() {
+            if (!currentScramble) return;
+            const ta = document.createElement('textarea');
+            ta.value = currentScramble;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                const lbl = document.getElementById('copy-label');
+                lbl.textContent = 'Đã chép!';
+                setTimeout(() => {
+                    lbl.textContent = 'Sao chép';
+                }, 1400);
+            } catch (e) {
+                showToast('Không thể sao chép scramble');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* ======================================================================
+           4. TIMER, ZERO-LATENCY INSPECTION & KEYBOARD/TOUCH HANDLERS
+           ====================================================================== */
+        function formatTime(ms) {
+            if (ms === null || ms === undefined || Number.isNaN(ms)) return '-';
+            if (!Number.isFinite(ms)) return 'DNF';
+            const totalMs = Math.max(0, Math.round(ms));
+            const minutes = Math.floor(totalMs / 60000);
+            const seconds = Math.floor((totalMs % 60000) / 1000);
+            const millis = totalMs % 1000;
+            const msStr = String(millis).padStart(3, '0');
+            if (minutes > 0) {
+                return `${minutes}:${String(seconds).padStart(2, '0')}.${msStr}`;
+            }
+            return `${seconds}.${msStr}`;
+        }
+
+        function getEffectiveTime(solve) {
+            if (!solve || solve.penalty === 'DNF') return Infinity;
+            return solve.time + (solve.penalty === '+2' ? 2000 : 0);
+        }
+
+        function formatSolveDisplay(solve) {
+            if (!solve) return '-';
+            if (solve.penalty === 'DNF') return 'DNF';
+            const base = formatTime(getEffectiveTime(solve));
+            return solve.penalty === '+2' ? `${base}+` : base;
+        }
+
+        function setVisualStatus(text, stateClass = '') {
+            const statusEl = document.getElementById('timer-status');
+            const readoutEl = document.getElementById('timer-readout');
+            statusEl.textContent = text;
+            readoutEl.classList.remove('state-hold', 'state-ready', 'state-inspect', 'hidden-mode');
+            if (stateClass) readoutEl.classList.add(stateClass);
+        }
+
+        function updateInspectionClock() {
+            const clockEl = document.getElementById('inspection-clock');
+            if (!clockEl) return;
+            const enabled = !!stateData.settings.inspection;
+            const isCounting = enabled && (mode === 'INSPECTING' || mode === 'INSPECT_HOLD');
+            clockEl.classList.toggle('visible', enabled);
+            clockEl.classList.toggle('is-counting', isCounting);
+            clockEl.classList.toggle('is-danger', isCounting && (inspectPenalty === '+2' || inspectPenalty === 'DNF'));
+        }
+
+        function setZenRunning(active) {
+            document.body.classList.toggle('zen-running', active);
+        }
+
+        function updateTimerTick() {
+            if (mode !== 'RUNNING') return;
+            const elapsed = performance.now() - startPerf;
+            const readoutEl = document.getElementById('timer-readout');
+            if (stateData.settings.hideTime) {
+                readoutEl.textContent = 'ĐANG GIẢI...';
+                readoutEl.classList.add('hidden-mode');
+            } else {
+                readoutEl.textContent = formatTime(elapsed);
+            }
+            rafId = requestAnimationFrame(updateTimerTick);
+        }
+
+        function startTimer() {
+            cancelAnimationFrame(inspectRafId);
+            mode = 'RUNNING';
+            startPerf = performance.now();
+            updateInspectionClock();
+
+            setZenRunning(true);
+            document.getElementById('quick-penalties').classList.remove('visible');
+            setVisualStatus('ĐANG CHẠY — NHẤN PHÍM BẤT KỲ ĐỂ DỪNG', stateData.settings.hideTime ? 'hidden-mode' : '');
+            rafId = requestAnimationFrame(updateTimerTick);
+        }
+
+        function stopTimer() {
+            cancelAnimationFrame(rafId);
+            const finalElapsed = performance.now() - startPerf;
+            mode = 'STOPPED';
+            updateInspectionClock();
+            setZenRunning(false);
+
+            const readoutEl = document.getElementById('timer-readout');
+            readoutEl.classList.remove('hidden-mode', 'state-hold', 'state-ready', 'state-inspect');
+
+            const session = getActiveSession();
+            const newSolve = {
+                id: Date.now() + Math.random(),
+                time: finalElapsed,
+                penalty: inspectPenalty,
+                scramble: currentScramble,
+                date: new Date().toISOString()
+            };
+
+            session.solves.push(newSolve);
+            saveState();
+
+            if (inspectPenalty === 'DNF') {
+                playSignal('dnf');
+                readoutEl.textContent = 'DNF';
+                setVisualStatus('QUÁ GIỜ QUAN SÁT — DNF');
+            } else {
+                playSignal('stop');
+                readoutEl.textContent = formatSolveDisplay(newSolve);
+                setVisualStatus(inspectPenalty === '+2' ? 'HOÀN THÀNH (+2 QUAN SÁT)' : 'HOÀN THÀNH — GIỮ SPACE ĐỂ TIẾP TỤC');
+            }
+
+            inspectPenalty = 'OK';
+            document.getElementById('quick-penalties').classList.add('visible');
+
+            renderAll();
+            generateNewScramble();
+        }
+
+        function updateInspectionTick() {
+            if (mode !== 'INSPECTING' && mode !== 'INSPECT_HOLD') return;
+            updateInspectionClock();
+            const elapsedSec = (performance.now() - inspectStartPerf) / 1000;
+            const remaining = 15 - elapsedSec;
+            const readoutEl = document.getElementById('timer-readout');
+
+            if (remaining > 0) {
+                const secLeft = Math.ceil(remaining);
+                readoutEl.textContent = String(secLeft);
+
+                if (secLeft <= 8 && !alerted8s) {
+                    alerted8s = true;
+                    playSignal('warn8');
+                }
+                if (secLeft <= 3 && !alerted12s) {
+                    alerted12s = true;
+                    playSignal('warn12');
+                }
+
+                if (mode === 'INSPECTING') {
+                    if (secLeft <= 3) {
+                        setVisualStatus('CÒN 3 GIÂY! SẮP HẾT GIỜ QUAN SÁT', 'state-inspect');
+                    } else if (secLeft <= 8) {
+                        setVisualStatus('CÒN 8 GIÂY! CHUẨN BỊ ĐẶT TAY', 'state-inspect');
+                    } else {
+                        setVisualStatus('ĐANG QUAN SÁT (15S) — GIỮ SPACE ĐỂ BẮT ĐẦU', 'state-inspect');
+                    }
+                }
+            } else if (elapsedSec < 17) {
+                inspectPenalty = '+2';
+                readoutEl.textContent = '+2';
+                if (!alertedOver15) {
+                    alertedOver15 = true;
+                    playSignal('over15');
+                }
+                if (mode === 'INSPECTING') {
+                    setVisualStatus('QUÁ 15 GIÂY (+2) — GIỮ SPACE NGAY!', 'state-hold');
+                }
+            } else {
+                cancelAnimationFrame(inspectRafId);
+                inspectPenalty = 'DNF';
+                mode = 'IDLE';
+                updateInspectionClock();
+                setZenRunning(false);
+                playSignal('dnf');
+                readoutEl.textContent = 'DNF';
+                setVisualStatus('QUÁ 17 GIÂY — TỰ ĐỘNG DNF', 'state-hold');
+
+                const session = getActiveSession();
+                session.solves.push({
+                    id: Date.now() + Math.random(),
+                    time: 0,
+                    penalty: 'DNF',
+                    scramble: currentScramble,
+                    date: new Date().toISOString()
+                });
+                saveState();
+                renderAll();
+                generateNewScramble();
+                inspectPenalty = 'OK';
+                return;
+            }
+
+            inspectRafId = requestAnimationFrame(updateInspectionTick);
+        }
+
+        function startInspection() {
+            mode = 'INSPECTING';
+            inspectStartPerf = performance.now();
+            inspectPenalty = 'OK';
+            alerted8s = false;
+            alerted12s = false;
+            alertedOver15 = false;
+            updateInspectionClock();
+
+            setZenRunning(true);
+            document.getElementById('quick-penalties').classList.remove('visible');
+            document.getElementById('timer-readout').textContent = '15';
+            setVisualStatus('ĐANG QUAN SÁT (15S) — GIỮ SPACE ĐỂ BẮT ĐẦU', 'state-inspect');
+
+            cancelAnimationFrame(inspectRafId);
+            inspectRafId = requestAnimationFrame(updateInspectionTick);
+        }
+
+        function isModalOpen() {
+            return (
+                document.getElementById('settings-modal').classList.contains('open') ||
+                document.getElementById('solve-modal').classList.contains('open') ||
+                document.getElementById('session-modal').classList.contains('open') ||
+                document.getElementById('algorithms-modal').classList.contains('open') ||
+                document.getElementById('confirm-modal').classList.contains('open')
+            );
+        }
+
+        function handlePressDown() {
+            if (isModalOpen()) return;
+            ensureAudioContext();
+
+            if (mode === 'RUNNING') {
+                stopTimer();
+                return;
+            }
+
+            const useInspection = stateData.settings.inspection && getCurrentPuzzleId() !== '333bld';
+
+            if (mode === 'IDLE') {
+                if (useInspection) {
+                    mode = 'PREP_INSPECT';
+                    setVisualStatus('THẢ SPACE ĐỂ BẮT ĐẦU QUAN SÁT 15S', 'state-ready');
+                    return;
+                }
+
+                inspectPenalty = 'OK';
+                if (stateData.settings.holdMs === 0) {
+                    mode = 'READY';
+                    document.getElementById('timer-readout').textContent = '0.000';
+                    setVisualStatus('SẴN SÀNG — THẢ SPACE ĐỂ CHẠY', 'state-ready');
+                    playSignal('ready');
+                } else {
+                    mode = 'HOLDING';
+                    setVisualStatus('ĐANG GIỮ... CHỜ CHUYỂN XANH', 'state-hold');
+                    clearTimeout(holdTimerId);
+                    holdTimerId = setTimeout(() => {
+                        if (mode === 'HOLDING') {
+                            mode = 'READY';
+                            document.getElementById('timer-readout').textContent = '0.000';
+                            setVisualStatus('SẴN SÀNG — THẢ SPACE ĐỂ CHẠY', 'state-ready');
+                            playSignal('ready');
+                        }
+                    }, stateData.settings.holdMs);
+                }
+            } else if (mode === 'INSPECTING') {
+                if (stateData.settings.holdMs === 0) {
+                    mode = 'READY';
+                    setVisualStatus('SẴN SÀNG — THẢ SPACE ĐỂ CHẠY', 'state-ready');
+                    playSignal('ready');
+                } else {
+                    mode = 'INSPECT_HOLD';
+                    setVisualStatus('ĐANG GIỮ... CHỜ CHUYỂN XANH', 'state-hold');
+                    clearTimeout(holdTimerId);
+                    holdTimerId = setTimeout(() => {
+                        if (mode === 'INSPECT_HOLD') {
+                            mode = 'READY';
+                            setVisualStatus('SẴN SÀNG — THẢ SPACE ĐỂ CHẠY', 'state-ready');
+                            playSignal('ready');
+                        }
+                    }, stateData.settings.holdMs);
+                }
+            }
+        }
+
+        function handlePressUp() {
+            if (isModalOpen()) return;
+
+            if (mode === 'PREP_INSPECT') {
+                startInspection();
+                return;
+            }
+
+            if (mode === 'HOLDING') {
+                clearTimeout(holdTimerId);
+                mode = 'IDLE';
+                setVisualStatus('SẴN SÀNG — GIỮ SPACE');
+            } else if (mode === 'INSPECT_HOLD') {
+                clearTimeout(holdTimerId);
+                mode = 'INSPECTING';
+            } else if (mode === 'READY') {
+                clearTimeout(holdTimerId);
+                startTimer();
+            } else if (mode === 'STOPPED') {
+                mode = 'IDLE';
+            }
+        }
+
+        document.addEventListener('keydown', e => {
+            if (isModalOpen()) {
+                if (e.key === 'Escape') {
+                    if (document.getElementById('confirm-modal').classList.contains('open')) {
+                        closeConfirmModal();
+                        return;
+                    }
+                    if (document.getElementById('algorithms-modal').classList.contains('open')) {
+                        if (document.getElementById('algo-form-view').style.display !== 'none') {
+                            closeAlgorithmForm();
+                        } else {
+                            closeAlgorithmsModal();
+                        }
+                        return;
+                    }
+                    closeSettingsModal();
+                    closeSolveModal();
+                    closeSessionModal();
+                    closeConfirmModal();
+                }
+                return;
+            }
+
+            if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
+                e.preventDefault();
+                deleteLastSolve();
+                return;
+            }
+
+            if (mode === 'RUNNING') {
+                e.preventDefault();
+                if (!e.repeat) {
+                    stopTimer();
+                }
+                return;
+            }
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!e.repeat) {
+                    handlePressDown();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', e => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                handlePressUp();
+            }
+        });
+
+        const timerZoneEl = document.getElementById('timer-zone');
+        timerZoneEl.addEventListener('mousedown', e => {
+            if (e.button === 0) handlePressDown();
+        });
+        timerZoneEl.addEventListener('mouseup', e => {
+            if (e.button === 0) handlePressUp();
+        });
+        timerZoneEl.addEventListener('touchstart', e => {
+            e.preventDefault();
+            handlePressDown();
+        }, { passive: false });
+        timerZoneEl.addEventListener('touchend', e => {
+            e.preventDefault();
+            handlePressUp();
+        }, { passive: false });
+
+        /* ======================================================================
+           5. WCA STATISTICS ENGINE & HISTORY RENDERING
+           ====================================================================== */
+        function computeWcaAverage(solvesSlice) {
+            const n = solvesSlice.length;
+            if (n < 3) return null;
+            const trim = n >= 5 ? Math.max(1, Math.ceil(n * 0.05)) : 0;
+            const vals = solvesSlice.map(getEffectiveTime).sort((a, b) => a - b);
+            const dnfCount = vals.filter(v => !Number.isFinite(v)).length;
+
+            if (trim === 0) {
+                if (dnfCount > 0) return Infinity;
+                return vals.reduce((acc, v) => acc + v, 0) / n;
+            }
+
+            if (dnfCount > trim) return Infinity;
+            const kept = vals.slice(trim, n - trim);
+            return kept.reduce((acc, v) => acc + v, 0) / kept.length;
+        }
+
+        function computeStats(solves) {
+            const validTimes = solves.map(getEffectiveTime).filter(Number.isFinite);
+            const bestSingle = validTimes.length ? Math.min(...validTimes) : null;
+            const worstSingle = validTimes.length ? Math.max(...validTimes) : null;
+            const meanSingle = validTimes.length
+                ? validTimes.reduce((acc, v) => acc + v, 0) / validTimes.length
+                : null;
+
+            const ao5History = [];
+            const ao12History = [];
+            let bestAo5 = null;
+            let bestAo12 = null;
+
+            for (let i = 0; i < solves.length; i++) {
+                if (i >= 4) {
+                    const a5 = computeWcaAverage(solves.slice(i - 4, i + 1));
+                    ao5History.push(a5);
+                    if (Number.isFinite(a5) && (bestAo5 === null || a5 < bestAo5)) {
+                        bestAo5 = a5;
+                    }
+                } else {
+                    ao5History.push(null);
+                }
+
+                if (i >= 11) {
+                    const a12 = computeWcaAverage(solves.slice(i - 11, i + 1));
+                    ao12History.push(a12);
+                    if (Number.isFinite(a12) && (bestAo12 === null || a12 < bestAo12)) {
+                        bestAo12 = a12;
+                    }
+                } else {
+                    ao12History.push(null);
+                }
+            }
+
+            const currentAo5 = ao5History.length ? ao5History[ao5History.length - 1] : null;
+            const currentAo12 = ao12History.length ? ao12History[ao12History.length - 1] : null;
+            const currentAo50 = solves.length >= 50 ? computeWcaAverage(solves.slice(-50)) : null;
+            const currentAo100 = solves.length >= 100 ? computeWcaAverage(solves.slice(-100)) : null;
+
+            return {
+                validCount: validTimes.length,
+                totalCount: solves.length,
+                bestSingle,
+                worstSingle,
+                meanSingle,
+                currentAo5,
+                bestAo5,
+                currentAo12,
+                bestAo12,
+                currentAo50,
+                currentAo100,
+                ao5History,
+                ao12History
+            };
+        }
+
+        function renderStatsAndHistory() {
+            const session = getActiveSession();
+            const solves = session.solves;
+            const stats = computeStats(solves);
+
+            document.getElementById('stat-best').textContent = formatTime(stats.bestSingle);
+            document.getElementById('stat-worst').textContent = formatTime(stats.worstSingle);
+            document.getElementById('stat-ao5').textContent = formatTime(stats.currentAo5);
+            document.getElementById('stat-best-ao5').textContent = formatTime(stats.bestAo5);
+            document.getElementById('stat-ao12').textContent = formatTime(stats.currentAo12);
+            document.getElementById('stat-best-ao12').textContent = formatTime(stats.bestAo12);
+            document.getElementById('stat-ao50-100').textContent = `${formatTime(stats.currentAo50)} / ${formatTime(stats.currentAo100)}`;
+            document.getElementById('stat-mean').textContent = formatTime(stats.meanSingle);
+            document.getElementById('stat-count').textContent = `${stats.validCount} / ${stats.totalCount}`;
+
+            const listEl = document.getElementById('history-list');
+            if (solves.length === 0) {
+                listEl.innerHTML = `<div class="history-empty">Chưa có lượt giải nào.<br>Nhấn giữ phím <b>Space</b> (hoặc chạm vào đồng hồ) để bắt đầu!</div>`;
+                return;
+            }
+
+            let html = '';
+            for (let i = solves.length - 1; i >= 0; i--) {
+                const s = solves[i];
+                const isBest = Number.isFinite(stats.bestSingle) && getEffectiveTime(s) === stats.bestSingle;
+                const timeColor = s.penalty === 'DNF'
+                    ? 'var(--accent-red)'
+                    : isBest
+                        ? 'var(--accent-green)'
+                        : s.penalty === '+2'
+                            ? 'var(--accent-amber)'
+                            : 'var(--text-main)';
+
+                html += `
+                    <div class="history-row font-mono" onclick="openSolveModal(${i})">
+                        <span style="color:var(--text-muted);">${i + 1}</span>
+                        <span style="font-weight:700;color:${timeColor};">${formatSolveDisplay(s)}</span>
+                        <span style="text-align:right;color:var(--text-muted);">${formatTime(stats.ao5History[i])}</span>
+                        <span style="text-align:right;color:var(--text-muted);">${formatTime(stats.ao12History[i])}</span>
+                    </div>
+                `;
+            }
+            listEl.innerHTML = html;
+        }
+
+        function blurActiveElement() {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        }
+
+        function applyPenaltyToLast(penalty) {
+            blurActiveElement();
+            const session = getActiveSession();
+            if (!session.solves.length) return;
+            const last = session.solves[session.solves.length - 1];
+            last.penalty = penalty;
+            saveState();
+            document.getElementById('timer-readout').textContent = formatSolveDisplay(last);
+            renderAll();
+        }
+
+        function deleteLastSolve() {
+            blurActiveElement();
+            const session = getActiveSession();
+            if (!session.solves.length) return;
+            session.solves.pop();
+            saveState();
+            const prev = session.solves[session.solves.length - 1];
+            document.getElementById('timer-readout').textContent = prev ? formatSolveDisplay(prev) : '0.000';
+            if (!prev) {
+                document.getElementById('quick-penalties').classList.remove('visible');
+                setVisualStatus('SẴN SÀNG — GIỮ SPACE');
+            }
+            renderAll();
+            showToast('Đã xóa lượt giải cuối');
+        }
+
+        function confirmClearSession() {
+            blurActiveElement();
+            const session = getActiveSession();
+            if (!session.solves.length) return;
+            openConfirmModal(`Bạn có chắc muốn xóa toàn bộ ${session.solves.length} lượt giải trong phiên "${session.name}" không?`, () => {
+                session.solves = [];
+                saveState();
+                document.getElementById('timer-readout').textContent = '0.000';
+                document.getElementById('quick-penalties').classList.remove('visible');
+                setVisualStatus('SẴN SÀNG — GIỮ SPACE');
+                renderAll();
+                showToast('Đã xóa hết lượt giải trong phiên');
+            });
+        }
+
+        /* ======================================================================
+           6. CUSTOM DROPDOWNS, SESSIONS & JSON IMPORT/EXPORT
+           ====================================================================== */
+        function closeAllDropdowns() {
+            document.querySelectorAll('.c-dropdown-menu.open').forEach(el => el.classList.remove('open'));
+        }
+
+        function toggleDropdown(menuId, event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById(menuId);
+            const wasOpen = menu.classList.contains('open');
+            closeAllDropdowns();
+            if (!wasOpen) {
+                menu.classList.add('open');
+            }
+        }
+
+        document.addEventListener('click', () => {
+            closeAllDropdowns();
+        });
+
+        function renderPuzzleDropdown() {
+            const activePuzzleId = getCurrentPuzzleId();
+            const activeObj = PUZZLES.find(p => p.id === activePuzzleId) || PUZZLES[0];
+            document.getElementById('puzzle-label').textContent = activeObj.label;
+
+            const menu = document.getElementById('puzzle-menu');
+            menu.innerHTML = PUZZLES.map(p => {
+                const isActive = p.id === activePuzzleId;
+                return `
+                    <button type="button" class="c-dropdown-item ${isActive ? 'active' : ''}" onclick="selectPuzzle('${p.id}')">
+                        <span>${p.label}</span>
+                        ${isActive ? '<span class="c-dropdown-dot"></span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            renderCfopScrambleDropdown();
+        }
+
+        function renderCfopScrambleDropdown() {
+            const puzzleId = getCurrentPuzzleId();
+            const wrap = document.getElementById('cfop-scramble-dropdown');
+            if (puzzleId !== '333cfop') {
+                wrap.style.display = 'none';
+                return;
+            }
+
+            wrap.style.display = 'inline-block';
+            const currentType = stateData.settings.cfopScrambleType || 'cross';
+            const activeObj = CFOP_SCRAMBLE_TYPES.find(t => t.id === currentType) || CFOP_SCRAMBLE_TYPES[0];
+            document.getElementById('cfop-scramble-label').textContent = `Scramble: ${activeObj.shortLabel}`;
+
+            const menu = document.getElementById('cfop-scramble-menu');
+            menu.innerHTML = CFOP_SCRAMBLE_TYPES.map(t => {
+                const isActive = t.id === currentType;
+                return `
+                    <button type="button" class="c-dropdown-item ${isActive ? 'active' : ''}" onclick="selectCfopScrambleType('${t.id}')">
+                        <span>${t.label}</span>
+                        ${isActive ? '<span class="c-dropdown-dot"></span>' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCfopScrambleType(typeId) {
+            closeAllDropdowns();
+            blurActiveElement();
+            stateData.settings.cfopScrambleType = typeId;
+            saveState();
+            renderCfopScrambleDropdown();
+            generateNewScramble();
+        }
+
+        function selectPuzzle(puzzleId) {
+            closeAllDropdowns();
+            blurActiveElement();
+            if (getCurrentPuzzleId() === puzzleId) return;
+
+            // Puzzle là lựa chọn chung của ứng dụng: không tạo phiên mới theo từng puzzle
+            stateData.settings.currentPuzzle = puzzleId;
+            saveState();
+
+            document.getElementById('timer-readout').textContent = '0.000';
+            document.getElementById('quick-penalties').classList.remove('visible');
+            setVisualStatus('SẴN SÀNG — GIỮ SPACE');
+            renderAll();
+            generateNewScramble();
+        }
+
+        function renderSessionDropdown() {
+            const active = getActiveSession();
+            document.getElementById('session-label').textContent = `${active.name} (${active.solves.length})`;
+
+            const menu = document.getElementById('session-menu');
+            menu.innerHTML = stateData.sessions.map(s => {
+                const isActive = s.id === active.id;
+                return `
+                    <button type="button" class="c-dropdown-item ${isActive ? 'active' : ''}" onclick="selectSession('${s.id}')">
+                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.name} (${s.solves.length})</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSession(sessionId) {
+            closeAllDropdowns();
+            blurActiveElement();
+            stateData.activeSessionId = sessionId;
+            saveState();
+            document.getElementById('timer-readout').textContent = '0.000';
+            document.getElementById('quick-penalties').classList.remove('visible');
+            setVisualStatus('SẴN SÀNG — GIỮ SPACE');
+            renderAll();
+            generateNewScramble();
+        }
+
+        function openSessionModal(action) {
+            blurActiveElement();
+            sessionModalAction = action;
+            const active = getActiveSession();
+            const titleEl = document.getElementById('session-modal-title');
+            const inputEl = document.getElementById('session-name-input');
+            if (action === 'create') {
+                titleEl.textContent = 'Tạo phiên mới';
+                inputEl.value = '';
+            } else {
+                titleEl.textContent = 'Đổi tên phiên';
+                inputEl.value = active.name;
+            }
+            document.getElementById('session-modal').classList.add('open');
+            setTimeout(() => inputEl.focus(), 40);
+        }
+
+        function closeSessionModal() {
+            document.getElementById('session-modal').classList.remove('open');
+        }
+
+        function saveSessionModal() {
+            const rawName = document.getElementById('session-name-input').value.trim();
+            if (!rawName) {
+                showToast('Vui lòng nhập tên phiên!');
+                return;
+            }
+            const active = getActiveSession();
+            if (sessionModalAction === 'create') {
+                const newSess = {
+                    id: 'session-' + Date.now(),
+                    name: rawName,
+                    solves: []
+                };
+                stateData.sessions.push(newSess);
+                stateData.activeSessionId = newSess.id;
+                document.getElementById('timer-readout').textContent = '0.000';
+                document.getElementById('quick-penalties').classList.remove('visible');
+                generateNewScramble();
+                showToast(`Đã tạo phiên "${rawName}"`);
+            } else {
+                active.name = rawName;
+                showToast('Đã đổi tên phiên');
+            }
+            saveState();
+            closeSessionModal();
+            renderAll();
+        }
+
+        document.getElementById('session-name-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveSessionModal();
+            }
+        });
+
+        function deleteCurrentSession() {
+            blurActiveElement();
+            if (stateData.sessions.length <= 1) {
+                showToast('Cần giữ lại ít nhất 1 phiên!');
+                return;
+            }
+            const active = getActiveSession();
+            openConfirmModal(`Bạn có chắc muốn xóa phiên "${active.name}" không?`, () => {
+                stateData.sessions = stateData.sessions.filter(s => s.id !== active.id);
+                stateData.activeSessionId = stateData.sessions[0].id;
+                saveState();
+                document.getElementById('timer-readout').textContent = '0.000';
+                document.getElementById('quick-penalties').classList.remove('visible');
+                renderAll();
+                generateNewScramble();
+                showToast('Đã xóa phiên');
+            });
+        }
+
+        function exportSessionsJson() {
+            blurActiveElement();
+            const exportPayload = {
+                exportedAt: new Date().toISOString(),
+                activeSessionId: stateData.activeSessionId,
+                sessions: stateData.sessions,
+                algorithms: stateData.algorithms
+            };
+            const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cubetimer-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất tệp sao lưu JSON');
+        }
+
+        function importSessionsJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (!data || !Array.isArray(data.sessions) || data.sessions.length === 0) {
+                        throw new Error('Dữ liệu không hợp lệ');
+                    }
+                    stateData.sessions = data.sessions;
+                    stateData.activeSessionId = data.activeSessionId || data.sessions[0].id;
+                    if (Array.isArray(data.algorithms)) {
+                        stateData.algorithms = data.algorithms;
+                    }
+                    saveState();
+                    renderAll();
+                    generateNewScramble();
+                    renderAlgorithmList();
+                    showToast('Nhập dữ liệu JSON thành công!');
+                } catch (err) {
+                    showToast('Tệp JSON không hợp lệ!');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        /* ======================================================================
+           6.5. ALGORITHM LIBRARY (F2L / OLL / PLL)
+           ====================================================================== */
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => {
+                if (ch === '&') return '&amp;';
+                if (ch === '<') return '&lt;';
+                if (ch === '>') return '&gt;';
+                if (ch === '"') return '&quot;';
+                return '&#39;';
+            });
+        }
+
+        function createEmptyAlgorithmColors(type) {
+            const makeGrid = () => Array.from({ length: 3 }, () => Array(3).fill(null));
+            if (type === 'f2l') {
+                return { U: makeGrid(), F: makeGrid(), R: makeGrid() };
+            }
+            return {
+                U: makeGrid(),
+                B: [null, null, null],
+                F: [null, null, null],
+                L: [null, null, null],
+                R: [null, null, null]
+            };
+        }
+
+        function normalizeAlgorithmColors(type, colors) {
+            const base = createEmptyAlgorithmColors(type);
+            if (!colors || typeof colors !== 'object') return base;
+
+            const copyGrid = (src, dest) => {
+                if (!Array.isArray(src)) return;
+                for (let r = 0; r < 3; r++) {
+                    if (!Array.isArray(src[r])) continue;
+                    for (let c = 0; c < 3; c++) {
+                        if (ALGORITHM_COLOR_IDS.has(src[r][c])) dest[r][c] = src[r][c];
+                    }
+                }
+            };
+
+            if (type === 'f2l') {
+                ['U', 'F', 'R'].forEach(face => copyGrid(colors[face], base[face]));
+            } else {
+                copyGrid(colors.U, base.U);
+                ['B', 'F', 'L', 'R'].forEach(face => {
+                    if (!Array.isArray(colors[face])) return;
+                    for (let i = 0; i < 3; i++) {
+                        if (ALGORITHM_COLOR_IDS.has(colors[face][i])) base[face][i] = colors[face][i];
+                    }
+                });
+            }
+            return base;
+        }
+
+        function getAlgorithmTypeLabel(type) {
+            const found = ALGORITHM_TYPES.find(item => item.id === type);
+            return found ? found.label : String(type || '').toUpperCase();
+        }
+
+        function renderAlgorithmSticker(face, row, col, colorId, interactive, extraClass = '') {
+            const hex = colorId ? ALGORITHM_COLOR_HEX[colorId] : null;
+            const style = hex ? ` style="background:${hex};"` : '';
+            const filledClass = hex ? ' filled' : '';
+            const sideClass = extraClass ? ' ' + extraClass : '';
+            if (interactive) {
+                return `<button type="button" class="algo-sticker${filledClass}${sideClass}"${style} onclick="paintAlgorithmSticker('${face}',${row},${col})"></button>`;
+            }
+            return `<span class="algo-sticker readonly${filledClass}${sideClass}"${style}></span>`;
+        }
+
+        function renderAlgorithmCubeFace(face, grid, interactive) {
+            const cells = [];
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    cells.push(renderAlgorithmSticker(face, r, c, grid[r][c], interactive));
+                }
+            }
+            return `<div class="algo-cube-face face-${face.toLowerCase()}"><div class="algo-face-grid">${cells.join('')}</div></div>`;
+        }
+
+        function renderAlgorithmFlatDiagram(colors, interactive, compact) {
+            const corner = '<span class="algo-flat-corner"></span>';
+            const sideCell = (face, index) => {
+                const sideClass = 'algo-flat-side-' + face.toLowerCase();
+                return renderAlgorithmSticker(face, 0, index, colors[face][index], interactive, sideClass);
+            };
+            const sideRow = face => [0, 1, 2].map(i => sideCell(face, i)).join('');
+            const uRow = row => [0, 1, 2].map(c => renderAlgorithmSticker('U', row, c, colors.U[row][c], interactive)).join('');
+
+            let html = corner + sideRow('B') + corner;
+            for (let r = 0; r < 3; r++) {
+                html += sideCell('L', r) + uRow(r) + sideCell('R', r);
+            }
+            html += corner + sideRow('F') + corner;
+            return `<div class="algo-flat${compact ? ' compact' : ''}">${html}</div>`;
+        }
+
+        function renderAlgorithmDiagram(type, colors, interactive, compact) {
+            const safeColors = normalizeAlgorithmColors(type, colors);
+            if (type === 'f2l') {
+                return `
+                    <div class="algo-cube-stage${compact ? ' compact' : ''}">
+                        <div class="algo-cube">
+                            ${renderAlgorithmCubeFace('U', safeColors.U, interactive)}
+                            ${renderAlgorithmCubeFace('F', safeColors.F, interactive)}
+                            ${renderAlgorithmCubeFace('R', safeColors.R, interactive)}
+                        </div>
+                    </div>
+                `;
+            }
+            return renderAlgorithmFlatDiagram(safeColors, interactive, compact);
+        }
+
+        function openAlgorithmsModal(tab) {
+            blurActiveElement();
+            algorithmsModalTab = ALGORITHM_TYPES.some(item => item.id === tab) ? tab : 'f2l';
+            algorithmDraft = null;
+            algorithmEditId = null;
+            document.getElementById('algo-list-view').style.display = 'block';
+            document.getElementById('algo-form-view').style.display = 'none';
+            document.getElementById('algo-modal-title').textContent = 'Công thức';
+            document.getElementById('algo-search-input').value = '';
+            document.getElementById('algorithms-modal').classList.add('open');
+            switchAlgorithmTab(algorithmsModalTab);
+        }
+
+        function closeAlgorithmsModal() {
+            document.getElementById('algorithms-modal').classList.remove('open');
+            algorithmDraft = null;
+            algorithmEditId = null;
+        }
+
+        function switchAlgorithmTab(tab) {
+            algorithmsModalTab = tab;
+            ['f2l', 'oll', 'pll'].forEach(type => {
+                const btn = document.getElementById('algo-tab-' + type);
+                if (btn) btn.classList.toggle('active', type === tab);
+            });
+            const searchInput = document.getElementById('algo-search-input');
+            if (searchInput) searchInput.value = '';
+            renderAlgorithmList();
+        }
+
+        function renderAlgorithmList() {
+            const listEl = document.getElementById('algo-list');
+            if (!listEl) return;
+
+            ALGORITHM_TYPES.forEach(type => {
+                const btn = document.getElementById('algo-tab-' + type.id);
+                if (!btn) return;
+                const count = stateData.algorithms.filter(item => item && item.type === type.id).length;
+                btn.textContent = `${type.label} (${count})`;
+            });
+
+            const searchInput = document.getElementById('algo-search-input');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const items = stateData.algorithms
+                .filter(item => item && item.type === algorithmsModalTab)
+                .filter(item => !query || String(item.name || '').toLowerCase().includes(query))
+                .slice()
+                .reverse();
+
+            if (!items.length) {
+                const hasAnyInTab = stateData.algorithms.some(item => item && item.type === algorithmsModalTab);
+                const message = hasAnyInTab
+                    ? `Không tìm thấy công thức nào khớp “${escapeHtml(query)}”.`
+                    : `Chưa có công thức ${getAlgorithmTypeLabel(algorithmsModalTab)} nào.`;
+                listEl.innerHTML = `
+                    <div class="algo-empty">
+                        <div>${message}</div>
+                        ${hasAnyInTab ? '' : `<button type="button" class="c-btn c-btn-primary" onclick="openAlgorithmForm('create')"><span>＋</span><span>Tạo công thức</span></button>`}
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => {
+                const setupHtml = item.setupAlg
+                    ? `<div class="algo-card-setup">Setup: <span class="font-mono">${escapeHtml(item.setupAlg)}</span></div>`
+                    : '';
+                return `
+                    <article class="algo-card">
+                        <div class="algo-card-preview">${renderAlgorithmDiagram(item.type, item.colors, false, true)}</div>
+                        <div>
+                            <div class="algo-card-name">${escapeHtml(item.name || 'Chưa đặt tên')}</div>
+                            <div class="algo-card-alg font-mono">${escapeHtml(item.alg || '')}</div>
+                            ${setupHtml}
+                        </div>
+                        <div class="algo-card-actions">
+                            <button type="button" class="c-btn c-btn-icon" data-algo-action="copy" data-algo-id="${escapeHtml(item.id)}" title="Sao chép alg">⧉</button>
+                            <button type="button" class="c-btn c-btn-icon" data-algo-action="edit" data-algo-id="${escapeHtml(item.id)}" title="Sửa công thức">✎</button>
+                            <button type="button" class="c-btn c-btn-icon" style="color:var(--accent-red);" data-algo-action="delete" data-algo-id="${escapeHtml(item.id)}" title="Xóa công thức">🗑</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function openAlgorithmForm(mode, id) {
+            let record = null;
+            if (mode === 'edit') {
+                record = stateData.algorithms.find(item => item && item.id === id);
+                if (!record) return;
+            }
+
+            const type = mode === 'edit' ? record.type : algorithmsModalTab;
+            const safeType = ALGORITHM_TYPES.some(item => item.id === type) ? type : 'f2l';
+            if (mode === 'edit') {
+                algorithmEditId = record.id;
+                algorithmDraft = {
+                    type: safeType,
+                    name: record.name || '',
+                    setupAlg: record.setupAlg || '',
+                    alg: record.alg || '',
+                    colors: normalizeAlgorithmColors(safeType, record.colors)
+                };
+            } else {
+                algorithmEditId = null;
+                algorithmDraft = {
+                    type: safeType,
+                    name: '',
+                    setupAlg: '',
+                    alg: '',
+                    colors: createEmptyAlgorithmColors(safeType)
+                };
+            }
+
+            algorithmPaintColor = 'green';
+            document.getElementById('algo-list-view').style.display = 'none';
+            document.getElementById('algo-form-view').style.display = 'block';
+            document.getElementById('algo-modal-title').textContent = mode === 'edit' ? 'Sửa công thức' : 'Tạo công thức';
+            document.getElementById('algo-form-type').textContent = getAlgorithmTypeLabel(safeType);
+            document.getElementById('algo-form-mode').textContent = mode === 'edit' ? 'Chỉnh sửa công thức' : 'Tạo công thức mới';
+            document.getElementById('algo-name-input').value = algorithmDraft.name;
+            document.getElementById('algo-setup-input').value = algorithmDraft.setupAlg;
+            document.getElementById('algo-alg-input').value = algorithmDraft.alg;
+            document.getElementById('algo-delete-btn').style.display = mode === 'edit' ? 'inline-flex' : 'none';
+
+            renderAlgorithmPalette();
+            renderAlgorithmEditor();
+            setTimeout(() => document.getElementById('algo-name-input').focus(), 30);
+        }
+
+        function closeAlgorithmForm() {
+            algorithmDraft = null;
+            algorithmEditId = null;
+            document.getElementById('algo-form-view').style.display = 'none';
+            document.getElementById('algo-list-view').style.display = 'block';
+            document.getElementById('algo-modal-title').textContent = 'Công thức';
+            renderAlgorithmList();
+        }
+
+        function renderAlgorithmPalette() {
+            const paletteEl = document.getElementById('algo-palette');
+            if (!paletteEl) return;
+            const swatches = ALGORITHM_COLORS.map(color => `
+                <button type="button" class="algo-swatch${algorithmPaintColor === color.id ? ' selected' : ''}"
+                        style="background:${color.hex};" title="${color.label}"
+                        onclick="selectAlgorithmPaintColor('${color.id}')"></button>
+            `).join('');
+            paletteEl.innerHTML = swatches + `
+                <button type="button" class="algo-swatch eraser${algorithmPaintColor === null ? ' selected' : ''}"
+                        title="Tẩy màu" onclick="selectAlgorithmPaintColor('eraser')">✕</button>
+            `;
+        }
+
+        function selectAlgorithmPaintColor(colorId) {
+            algorithmPaintColor = colorId === 'eraser' ? null : colorId;
+            renderAlgorithmPalette();
+        }
+
+        function renderAlgorithmEditor() {
+            const diagramEl = document.getElementById('algo-diagram');
+            const hintEl = document.getElementById('algo-editor-hint');
+            if (!diagramEl || !algorithmDraft) return;
+            diagramEl.innerHTML = renderAlgorithmDiagram(algorithmDraft.type, algorithmDraft.colors, true, false);
+            if (hintEl) {
+                hintEl.textContent = algorithmDraft.type === 'f2l'
+                    ? 'Mặt U (trên), F (trước), R (phải). Chọn màu rồi bấm vào từng ô để tô.'
+                    : 'Mặt U ở giữa; B ở trên, F ở dưới, L bên trái, R bên phải. Chọn màu rồi bấm vào từng ô để tô.';
+            }
+        }
+
+        function paintAlgorithmSticker(face, row, col) {
+            if (!algorithmDraft) return;
+            if (face === 'U' || algorithmDraft.type === 'f2l') {
+                algorithmDraft.colors[face][row][col] = algorithmPaintColor;
+            } else {
+                algorithmDraft.colors[face][col] = algorithmPaintColor;
+            }
+            renderAlgorithmEditor();
+        }
+
+        function clearAlgorithmColors() {
+            if (!algorithmDraft) return;
+            algorithmDraft.colors = createEmptyAlgorithmColors(algorithmDraft.type);
+            renderAlgorithmEditor();
+        }
+
+        function saveAlgorithmDraft() {
+            if (!algorithmDraft) return;
+            const name = document.getElementById('algo-name-input').value.trim();
+            const setupAlg = document.getElementById('algo-setup-input').value.trim();
+            const alg = document.getElementById('algo-alg-input').value.trim();
+
+            if (!name) {
+                showToast('Vui lòng nhập tên công thức!');
+                document.getElementById('algo-name-input').focus();
+                return;
+            }
+            if (!alg) {
+                showToast('Vui lòng nhập alg!');
+                document.getElementById('algo-alg-input').focus();
+                return;
+            }
+
+            const now = new Date().toISOString();
+            const colors = normalizeAlgorithmColors(algorithmDraft.type, algorithmDraft.colors);
+
+            if (algorithmEditId) {
+                const record = stateData.algorithms.find(item => item && item.id === algorithmEditId);
+                if (record) {
+                    record.name = name;
+                    record.setupAlg = setupAlg;
+                    record.alg = alg;
+                    record.colors = colors;
+                    record.updatedAt = now;
+                }
+                showToast('Đã cập nhật công thức');
+            } else {
+                stateData.algorithms.push({
+                    id: 'alg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                    type: algorithmDraft.type,
+                    name,
+                    setupAlg,
+                    alg,
+                    colors,
+                    createdAt: now,
+                    updatedAt: now
+                });
+                showToast('Đã tạo công thức');
+            }
+
+            saveState();
+            closeAlgorithmForm();
+        }
+
+        function deleteAlgorithm(id) {
+            const record = stateData.algorithms.find(item => item && item.id === id);
+            if (!record) return;
+            openConfirmModal(`Bạn có chắc muốn xóa công thức "${record.name}" không?`, () => {
+                stateData.algorithms = stateData.algorithms.filter(item => item && item.id !== id);
+                saveState();
+                if (algorithmEditId === id) {
+                    closeAlgorithmForm();
+                } else {
+                    renderAlgorithmList();
+                }
+                showToast('Đã xóa công thức');
+            });
+        }
+
+        function copyAlgorithmAlg(id) {
+            const record = stateData.algorithms.find(item => item && item.id === id);
+            if (!record || !record.alg) return;
+            const ta = document.createElement('textarea');
+            ta.value = record.alg;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép alg');
+            } catch (err) {
+                showToast('Không thể sao chép alg');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /* ======================================================================
+           7. SOLVE DETAIL & CONFIRM MODALS
+           ====================================================================== */
+        function openSolveModal(index) {
+            const session = getActiveSession();
+            const solve = session.solves[index];
+            if (!solve) return;
+            activeModalSolveIndex = index;
+
+            document.getElementById('solve-modal-num').textContent = `#${index + 1}`;
+            document.getElementById('solve-modal-time').textContent = formatSolveDisplay(solve);
+            const dt = solve.date ? new Date(solve.date).toLocaleString('vi-VN') : '';
+            document.getElementById('solve-modal-date').textContent = dt;
+            document.getElementById('solve-modal-scramble').textContent = solve.scramble || '-';
+
+            document.getElementById('solve-modal').classList.add('open');
+        }
+
+        function closeSolveModal() {
+            document.getElementById('solve-modal').classList.remove('open');
+            activeModalSolveIndex = null;
+        }
+
+        function setModalSolvePenalty(penalty) {
+            if (activeModalSolveIndex === null) return;
+            const session = getActiveSession();
+            const solve = session.solves[activeModalSolveIndex];
+            if (!solve) return;
+            solve.penalty = penalty;
+            saveState();
+            document.getElementById('solve-modal-time').textContent = formatSolveDisplay(solve);
+            if (activeModalSolveIndex === session.solves.length - 1) {
+                document.getElementById('timer-readout').textContent = formatSolveDisplay(solve);
+            }
+            renderAll();
+        }
+
+        function deleteModalSolve() {
+            if (activeModalSolveIndex === null) return;
+            const session = getActiveSession();
+            const wasLast = activeModalSolveIndex === session.solves.length - 1;
+            session.solves.splice(activeModalSolveIndex, 1);
+            saveState();
+            closeSolveModal();
+            if (wasLast) {
+                const prev = session.solves[session.solves.length - 1];
+                document.getElementById('timer-readout').textContent = prev ? formatSolveDisplay(prev) : '0.000';
+                if (!prev) document.getElementById('quick-penalties').classList.remove('visible');
+            }
+            renderAll();
+            showToast('Đã xóa lượt giải');
+        }
+
+        function openConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-text').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.add('open');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.remove('open');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            const cb = confirmCallback;
+            closeConfirmModal();
+            if (typeof cb === 'function') cb();
+        });
+
+        /* ======================================================================
+           8. SETTINGS MODAL (TIMER SETTING & GIAO DIỆN) + SIDEBAR RESIZER
+           ====================================================================== */
+        function openSettingsModal(tab = 'timer') {
+            blurActiveElement();
+            switchSettingsTab(tab);
+            syncSettingsUI();
+            document.getElementById('settings-modal').classList.add('open');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('open');
+        }
+
+        function switchSettingsTab(tab) {
+            const isTimer = tab === 'timer';
+            document.getElementById('tab-btn-timer').classList.toggle('active', isTimer);
+            document.getElementById('tab-btn-appearance').classList.toggle('active', !isTimer);
+            document.getElementById('pane-timer').style.display = isTimer ? 'block' : 'none';
+            document.getElementById('pane-appearance').style.display = isTimer ? 'none' : 'block';
+        }
+
+        function syncSettingsUI() {
+            const s = stateData.settings;
+            document.getElementById('switch-inspection').classList.toggle('is-on', !!s.inspection);
+            document.getElementById('switch-hidetime').classList.toggle('is-on', !!s.hideTime);
+            document.getElementById('switch-sound').classList.toggle('is-on', !!s.sound);
+
+            document.querySelectorAll('.hold-option').forEach(btn => {
+                const val = Number(btn.getAttribute('data-hold'));
+                btn.classList.toggle('selected', val === Number(s.holdMs));
+            });
+
+            ['light', 'gray', 'dark'].forEach(th => {
+                const btn = document.getElementById(`theme-btn-${th}`);
+                if (btn) btn.classList.toggle('selected', s.theme === th);
+            });
+
+            const hasBg = Boolean(s.bgImage);
+            document.getElementById('bg-active-tag').style.display = hasBg ? 'inline-block' : 'none';
+            document.getElementById('btn-clear-bg').style.display = hasBg ? 'inline-flex' : 'none';
+        }
+
+        function toggleSetting(key) {
+            stateData.settings[key] = !stateData.settings[key];
+            saveState();
+            syncSettingsUI();
+            if (key === 'inspection') {
+                updateInspectionClock();
+            }
+            if (key === 'sound' && stateData.settings.sound) {
+                playSignal('ready');
+            }
+        }
+
+        function setHoldDuration(ms) {
+            stateData.settings.holdMs = ms;
+            saveState();
+            syncSettingsUI();
+        }
+
+        function applyAppearanceFromState() {
+            const s = stateData.settings;
+            document.body.setAttribute('data-theme', s.theme || 'dark');
+            const bgLayer = document.getElementById('bg-image-layer');
+            if (s.bgImage) {
+                bgLayer.style.backgroundImage = `url("${s.bgImage}")`;
+                document.body.classList.add('has-custom-bg');
+            } else {
+                bgLayer.style.backgroundImage = 'none';
+                document.body.classList.remove('has-custom-bg');
+            }
+
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && s.sidebarWidth) {
+                sidebar.style.width = `${s.sidebarWidth}px`;
+            }
+        }
+
+        function setTheme(themeName) {
+            stateData.settings.theme = themeName;
+            saveState();
+            applyAppearanceFromState();
+            syncSettingsUI();
+        }
+
+        function handleBgUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1920;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const offscreen = document.createElement('canvas');
+                    offscreen.width = w;
+                    offscreen.height = h;
+                    const ctx = offscreen.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const compressedDataUrl = offscreen.toDataURL('image/jpeg', 0.82);
+                    stateData.settings.bgImage = compressedDataUrl;
+                    if (saveState()) {
+                        applyAppearanceFromState();
+                        syncSettingsUI();
+                        showToast('Đã cập nhật ảnh nền');
+                    }
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearBackgroundImage() {
+            stateData.settings.bgImage = null;
+            saveState();
+            applyAppearanceFromState();
+            syncSettingsUI();
+            showToast('Đã xóa ảnh nền');
+        }
+
+        // Draggable Sidebar Resizer (Mouse + Touch)
+        (function initSidebarResizer() {
+            const sidebar = document.getElementById('sidebar');
+            const resizer = document.getElementById('sidebar-resizer');
+            if (!sidebar || !resizer) return;
+
+            let isResizing = false;
+
+            const startDrag = e => {
+                isResizing = true;
+                resizer.classList.add('dragging');
+                document.body.style.cursor = 'col-resize';
+                if (e.cancelable) e.preventDefault();
+            };
+
+            const onDrag = clientX => {
+                if (!isResizing) return;
+                const clamped = Math.min(560, Math.max(240, clientX));
+                sidebar.style.width = `${clamped}px`;
+                stateData.settings.sidebarWidth = clamped;
+            };
+
+            const stopDrag = () => {
+                if (!isResizing) return;
+                isResizing = false;
+                resizer.classList.remove('dragging');
+                document.body.style.cursor = '';
+                saveState();
+            };
+
+            resizer.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', e => onDrag(e.clientX));
+            document.addEventListener('mouseup', stopDrag);
+
+            resizer.addEventListener('touchstart', startDrag, { passive: false });
+            document.addEventListener('touchmove', e => {
+                if (isResizing && e.touches && e.touches[0]) {
+                    onDrag(e.touches[0].clientX);
+                }
+            }, { passive: true });
+            document.addEventListener('touchend', stopDrag);
+        })();
+
+        document.getElementById('algo-list').addEventListener('click', event => {
+            const btn = event.target.closest('[data-algo-action]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-algo-action');
+            const id = btn.getAttribute('data-algo-id');
+            if (action === 'copy') {
+                copyAlgorithmAlg(id);
+            } else if (action === 'edit') {
+                openAlgorithmForm('edit', id);
+            } else if (action === 'delete') {
+                deleteAlgorithm(id);
+            }
+        });
+
+        function renderAll() {
+            renderPuzzleDropdown();
+            renderSessionDropdown();
+            renderStatsAndHistory();
+        }
+
+        // Initialize application
+        loadState();
+        applyAppearanceFromState();
+        syncSettingsUI();
+        renderAll();
+        updateInspectionClock();
+        generateNewScramble();
+    </script>
+</body>
+</html>
